@@ -31,7 +31,7 @@ The repository currently includes `app/src/main/jniLibs/arm64-v8a/libstockfish.s
 
 ## Build locally
 
-Install Android Studio or the Android command-line tools, Android SDK Platform 37, and JDK 25. The Gradle daemon JVM requirement is recorded in `gradle/gradle-daemon-jvm.properties`. Keep machine-specific SDK paths in the ignored `local.properties`; do not commit it.
+Install Android Studio or the Android command-line tools, Android SDK Platform 37, and JDK 25. Configure Android Studio's Gradle JDK or `JAVA_HOME` to use JDK 25. Keep machine-specific SDK paths in the ignored `local.properties`; do not commit it.
 
 ```shell
 # macOS/Linux
