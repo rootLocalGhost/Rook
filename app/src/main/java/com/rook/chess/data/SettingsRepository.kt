@@ -1,0 +1,125 @@
+package com.rook.chess.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.rook.chess.engine.BoardTheme
+import com.rook.chess.engine.AppThemeMode
+import com.rook.chess.engine.DeviceCapabilities
+import com.rook.chess.engine.DeviceCapabilitiesProvider
+import com.rook.chess.engine.EngineSettings
+import com.rook.chess.engine.PieceTheme
+import com.rook.chess.engine.PerformanceProfile
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+class SettingsRepository(
+    context: Context,
+    private val capabilities: DeviceCapabilities
+) {
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("rook_settings", Context.MODE_PRIVATE)
+
+    private val _settings = MutableStateFlow(load())
+    val settings: StateFlow<EngineSettings> = _settings.asStateFlow()
+
+    private fun load(): EngineSettings {
+        val profile = prefs.getString("performanceProfile", PerformanceProfile.BALANCED.name)
+            ?.let { runCatching { PerformanceProfile.valueOf(it) }.getOrNull() }
+            ?: PerformanceProfile.BALANCED
+
+        val (defThreads, defHash, defMoveTime) =
+            DeviceCapabilitiesProvider.defaultsForProfile(profile, capabilities)
+
+        val threads = prefs.getInt("threads", defThreads).coerceIn(1, capabilities.safeMaxThreads)
+        val hashMb = prefs.getInt("hashMb", defHash).coerceIn(16, capabilities.safeMaxHashMb)
+        val multiPv = prefs.getInt("multiPv", 2).coerceIn(1, 3)
+        val liveMoveTime = prefs.getInt("liveMoveTimeMs", defMoveTime).coerceIn(300, 10000)
+        val batchMoveTime = prefs.getInt("batchMoveTimeMs", 450).coerceIn(150, 3000)
+
+        val storedBoardTheme = prefs.getString("boardTheme", BoardTheme.SAGE_IVORY.name)
+        val boardTheme = storedBoardTheme
+            ?.let { runCatching { BoardTheme.valueOf(it) }.getOrNull() }
+            ?: when (storedBoardTheme) {
+                "CLASSIC_TOURNAMENT", "CLASSIC_SLATE" -> BoardTheme.GREEN
+                "WARM_WALNUT_CREAM", "WARM_WOOD" -> BoardTheme.SAGE_IVORY
+                "SLATE_ICE" -> BoardTheme.BLUE
+                "EIGHT_BIT_ARCADE" -> BoardTheme.EIGHT_BIT
+                "MIDNIGHT_SAND", "HIGH_CONTRAST" -> BoardTheme.RED
+                else -> BoardTheme.SAGE_IVORY
+            }
+        val pieceTheme = prefs.getString("pieceTheme", PieceTheme.NEO.name)
+            ?.let { runCatching { PieceTheme.valueOf(it) }.getOrNull() }
+            ?: PieceTheme.NEO
+        val appThemeMode = prefs.getString("appThemeMode", AppThemeMode.SYSTEM.name)
+            ?.let { runCatching { AppThemeMode.valueOf(it) }.getOrNull() }
+            ?: AppThemeMode.SYSTEM
+
+        return EngineSettings(
+            performanceProfile = profile,
+            threads = threads,
+            hashMb = hashMb,
+            multiPv = multiPv,
+            liveMoveTimeMs = liveMoveTime,
+            batchMoveTimeMs = batchMoveTime,
+            customBinaryPath = prefs.getString("customBinaryPath", null),
+            autoThermalThrottle = prefs.getBoolean("autoThermalThrottle", true),
+            autoBatteryThrottle = prefs.getBoolean("autoBatteryThrottle", true),
+            boardTheme = boardTheme,
+            pieceTheme = pieceTheme,
+            matchBoardToMaterialTheme = prefs.getBoolean("matchBoardToMaterialTheme", false),
+            showBoardCoordinates = prefs.getBoolean("showBoardCoordinates", true),
+            showBestMoveArrows = prefs.getBoolean("showBestMoveArrows", true),
+            pieceGlideAnimation = prefs.getBoolean("pieceGlideAnimation", true),
+            pieceGlideSpeed = prefs.getFloat("pieceGlideSpeed", 1f).coerceIn(0.5f, 1.5f),
+            springMotionIntensity = prefs.getFloat("springMotionIntensity", 1f).coerceIn(0f, 2f),
+            appThemeMode = appThemeMode,
+            useDynamicColor = prefs.getBoolean("useDynamicColor", true),
+            reducedMotion = prefs.getBoolean("reducedMotion", false),
+            showLiveResourceMonitor = prefs.getBoolean("showLiveResourceMonitor", true),
+            materialYouSplash = prefs.getBoolean("materialYouSplash", true)
+        )
+    }
+
+    fun update(transform: (EngineSettings) -> EngineSettings) {
+        _settings.update { current ->
+            val next = transform(current).let { s ->
+                s.copy(
+                    threads = s.threads.coerceIn(1, capabilities.safeMaxThreads),
+                    hashMb = s.hashMb.coerceIn(16, capabilities.safeMaxHashMb),
+                    multiPv = s.multiPv.coerceIn(1, 3)
+                )
+            }
+            save(next)
+            next
+        }
+    }
+
+    private fun save(s: EngineSettings) {
+        prefs.edit()
+            .putString("performanceProfile", s.performanceProfile.name)
+            .putInt("threads", s.threads)
+            .putInt("hashMb", s.hashMb)
+            .putInt("multiPv", s.multiPv)
+            .putInt("liveMoveTimeMs", s.liveMoveTimeMs)
+            .putInt("batchMoveTimeMs", s.batchMoveTimeMs)
+            .putString("customBinaryPath", s.customBinaryPath)
+            .putBoolean("autoThermalThrottle", s.autoThermalThrottle)
+            .putBoolean("autoBatteryThrottle", s.autoBatteryThrottle)
+            .putString("boardTheme", s.boardTheme.name)
+            .putString("pieceTheme", s.pieceTheme.name)
+            .putBoolean("matchBoardToMaterialTheme", s.matchBoardToMaterialTheme)
+            .putBoolean("showBoardCoordinates", s.showBoardCoordinates)
+            .putBoolean("showBestMoveArrows", s.showBestMoveArrows)
+            .putBoolean("pieceGlideAnimation", s.pieceGlideAnimation)
+            .putFloat("pieceGlideSpeed", s.pieceGlideSpeed)
+            .putFloat("springMotionIntensity", s.springMotionIntensity)
+            .putString("appThemeMode", s.appThemeMode.name)
+            .putBoolean("useDynamicColor", s.useDynamicColor)
+            .putBoolean("reducedMotion", s.reducedMotion)
+            .putBoolean("showLiveResourceMonitor", s.showLiveResourceMonitor)
+            .putBoolean("materialYouSplash", s.materialYouSplash)
+            .apply()
+    }
+}
