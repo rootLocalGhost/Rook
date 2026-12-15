@@ -1,0 +1,172 @@
+name: Release signed APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release version/tag (for example v1.0.0 or 1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: release-${{ inputs.release_tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, verify, and publish signed APK
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Require Stockfish source provenance
+        shell: bash
+        run: |
+          if grep -q '^Upstream release tag: NOT RECORDED$' THIRD_PARTY_NOTICES.md; then
+            echo "Record the exact Stockfish release tag and binary checksum in THIRD_PARTY_NOTICES.md before publishing." >&2
+            exit 1
+          fi
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK and NDK packages
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager \
+            "platforms;android-37" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018"
+
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          ndk_root="${ANDROID_NDK_LATEST_HOME:-}"
+          if [[ -z "$ndk_root" || ! -x "$ndk_root/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump" ]]; then
+            ndk_root="$sdk_root/ndk/27.2.12479018"
+          fi
+          revision="$(sed -n 's/^Pkg.Revision = \([0-9]*\).*/\1/p' "$ndk_root/source.properties")"
+          if [[ -z "$revision" || "$revision" -lt 27 ]]; then
+            echo "Release verification requires Android NDK r27 or newer." >&2
+            exit 1
+          fi
+          echo "ANDROID_NDK_ROOT=$ndk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_BUILD_TOOLS=$sdk_root/build-tools/36.0.0" >> "$GITHUB_ENV"
+
+      - name: Resolve release version
+        id: release
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            tag="$INPUT_TAG"
+          else
+            tag="$GITHUB_REF_NAME"
+          fi
+          [[ "$tag" == v* ]] || tag="v$tag"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Use a version tag such as v1.0.0 (optional prerelease suffix is supported)." >&2
+            exit 1
+          fi
+          version="${tag#v}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Decode release keystore
+        shell: bash
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "Required GitHub secret is missing: $name" >&2
+              exit 1
+            fi
+          done
+          keystore="$RUNNER_TEMP/rook-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          chmod 600 "$keystore"
+          echo "SIGNING_KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
+
+      - name: Build release APK
+        shell: bash
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleRelease \
+            -PversionName="${{ steps.release.outputs.version }}" \
+            -PversionCode="$GITHUB_RUN_NUMBER"
+
+      - name: Verify signature, ZIP alignment, and ELF segments
+        shell: bash
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/release/Rook-v${VERSION}-universal.apk"
+          test -f "$apk"
+
+          "$ANDROID_BUILD_TOOLS/apksigner" verify --verbose --print-certs "$apk"
+          "$ANDROID_BUILD_TOOLS/zipalign" -c -P 16 4 "$apk"
+
+          objdump="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump"
+          native_dir="$RUNNER_TEMP/rook-native-libs"
+          mkdir -p "$native_dir"
+          mapfile -t native_entries < <(unzip -Z1 "$apk" | grep -E '^lib/[^/]+/[^/]+\.so$')
+          if [[ "${#native_entries[@]}" -eq 0 ]]; then
+            echo "No native libraries were found in the release APK." >&2
+            exit 1
+          fi
+          for entry in "${native_entries[@]}"; do
+            library="$native_dir/${entry//\//_}"
+            unzip -p "$apk" "$entry" > "$library"
+            mapfile -t load_segments < <("$objdump" -p "$library" | grep -E '^[[:space:]]*LOAD')
+            if [[ "${#load_segments[@]}" -eq 0 ]]; then
+              echo "No PT_LOAD segments found in $entry." >&2
+              exit 1
+            fi
+            for segment in "${load_segments[@]}"; do
+              if [[ "$segment" != *"align 2**14"* ]]; then
+                echo "Non-16-KB PT_LOAD alignment in $entry: $segment" >&2
+                exit 1
+              fi
+            done
+            echo "$entry: all PT_LOAD segments use 2**14 alignment"
+          done
+          echo "APK signature, ZIP alignment, and native ELF checks passed."
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          apk="app/build/outputs/apk/release/Rook-v${VERSION}-universal.apk"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$apk" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$apk" \
+              --title "Rook! ${RELEASE_TAG}" \
+              --target "$GITHUB_SHA" \
+              --generate-notes
+          fi
