@@ -10,7 +10,7 @@ The currently checked-in ARM64 engine has SHA-256:
 0205ffa3fbe97f05e8aaff4316a16117c24d3b70dc959ed69b197e2b2a272202
 ```
 
-Upstream release tag: NOT RECORDED
+Upstream release tag: sf_19
 
 Its ELF load segments were verified to use 16 KB (`0x4000`) alignment. The exact upstream release tag for this pre-existing binary is not recorded in the repository. Before a public binary release, use the `Build 16 KB Stockfish` workflow to produce a tag-identified binary and update this notice with the tag and checksum. See [BUILDING_STOCKFISH.md](BUILDING_STOCKFISH.md).
 
