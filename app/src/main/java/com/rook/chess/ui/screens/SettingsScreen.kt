@@ -1,0 +1,409 @@
+package com.rook.chess.ui.screens
+
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.DisplaySettings
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.MotionPhotosOn
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.rook.chess.domain.chess.ChessRules
+import com.rook.chess.engine.AppThemeMode
+import com.rook.chess.engine.BoardTheme
+import com.rook.chess.engine.DeviceCapabilities
+import com.rook.chess.engine.EffectiveEngineLimits
+import com.rook.chess.engine.EngineSettings
+import com.rook.chess.engine.PerformanceProfile
+import com.rook.chess.engine.PieceTheme
+import com.rook.chess.engine.StockfishAvailability
+import com.rook.chess.engine.ThermalBatteryState
+import com.rook.chess.ui.components.ChessBoard
+import kotlin.math.roundToInt
+
+private enum class SettingsPage(
+    val title: String,
+    val description: String,
+    val icon: ImageVector
+) {
+    HUB("Settings", "Choose a category", Icons.Rounded.DisplaySettings),
+    APPEARANCE("Appearance & Theme", "App colors, theme mode and live telemetry", Icons.Rounded.Brush),
+    BOARD("Board & Pieces", "Board colors, piece style and live preview", Icons.Rounded.DisplaySettings),
+    ANIMATIONS("Animations & Feel", "Board motion and navigation preferences", Icons.Rounded.MotionPhotosOn),
+    ENGINE("Engine & Performance", "Stockfish resource and review controls", Icons.Rounded.Tune)
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
+@Composable
+fun SettingsScreen(
+    settings: EngineSettings,
+    deviceCapabilities: DeviceCapabilities,
+    thermalBattery: ThermalBatteryState,
+    effectiveLimits: EffectiveEngineLimits,
+    stockfishAvailability: StockfishAvailability?,
+    onBack: () -> Unit,
+    onSelectProfile: (PerformanceProfile) -> Unit,
+    onUpdateThreads: (Int) -> Unit,
+    onUpdateHash: (Int) -> Unit,
+    onUpdateMultiPv: (Int) -> Unit,
+    onUpdateLiveMoveTime: (Int) -> Unit,
+    onUpdateBatchMoveTime: (Int) -> Unit,
+    onImportStockfishBinary: (Uri) -> Unit,
+    onSetAutoThermalThrottle: (Boolean) -> Unit,
+    onSetAutoBatteryThrottle: (Boolean) -> Unit,
+    onSetBoardTheme: (BoardTheme) -> Unit,
+    onSetPieceTheme: (PieceTheme) -> Unit,
+    onSetMatchBoardToMaterialTheme: (Boolean) -> Unit,
+    onSetShowBoardCoordinates: (Boolean) -> Unit,
+    onSetShowBestMoveArrows: (Boolean) -> Unit,
+    onSetPieceGlideAnimation: (Boolean) -> Unit,
+    onSetPieceGlideSpeed: (Float) -> Unit,
+    onSetSpringMotionIntensity: (Float) -> Unit,
+    onSetAppThemeMode: (AppThemeMode) -> Unit,
+    onSetUseDynamicColor: (Boolean) -> Unit,
+    onSetReducedMotion: (Boolean) -> Unit,
+    onSetShowLiveResourceMonitor: (Boolean) -> Unit,
+    onSetMaterialYouSplash: (Boolean) -> Unit
+) {
+    var page by remember { mutableStateOf(SettingsPage.HUB) }
+    val binaryPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(onImportStockfishBinary) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(page.title) },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        if (page == SettingsPage.HUB) onBack() else page = SettingsPage.HUB
+                    }) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+        }
+    ) { insets ->
+        AnimatedContent(
+            targetState = page,
+            modifier = Modifier.fillMaxSize().padding(insets),
+            label = "settings-page"
+        ) { target ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                if (target == SettingsPage.HUB) {
+                    SettingsPage.entries.filter { it != SettingsPage.HUB }.forEach { item ->
+                        SettingsDestination(item) { page = item }
+                    }
+                } else {
+                    when (target) {
+                        SettingsPage.APPEARANCE -> AppearanceSettings(
+                            settings, onSetAppThemeMode, onSetUseDynamicColor,
+                            onSetMaterialYouSplash, onSetShowLiveResourceMonitor
+                        )
+                        SettingsPage.BOARD -> BoardSettings(
+                            settings, onSetBoardTheme, onSetPieceTheme,
+                            onSetMatchBoardToMaterialTheme
+                        )
+                        SettingsPage.ANIMATIONS -> AnimationSettings(
+                            settings, onSetReducedMotion, onSetPieceGlideAnimation,
+                            onSetPieceGlideSpeed, onSetSpringMotionIntensity,
+                            onSetShowBoardCoordinates, onSetShowBestMoveArrows
+                        )
+                        SettingsPage.ENGINE -> EngineSettingsPage(
+                            settings, deviceCapabilities, thermalBattery, effectiveLimits,
+                            stockfishAvailability, onSelectProfile, onUpdateThreads,
+                            onUpdateHash, onUpdateMultiPv, onUpdateLiveMoveTime,
+                            onUpdateBatchMoveTime, onImportBinary = {
+                                binaryPicker.launch(arrayOf("*/*"))
+                            },
+                            onSetAutoThermalThrottle, onSetAutoBatteryThrottle
+                        )
+                        SettingsPage.HUB -> Unit
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsDestination(page: SettingsPage, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        color = cs.surfaceContainerLow,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(page.icon, contentDescription = null, tint = cs.primary)
+            Column {
+                Text(page.title, style = MaterialTheme.typography.titleMedium)
+                Text(page.description, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppearanceSettings(
+    settings: EngineSettings,
+    onTheme: (AppThemeMode) -> Unit,
+    onDynamic: (Boolean) -> Unit,
+    onSplash: (Boolean) -> Unit,
+    onMonitor: (Boolean) -> Unit
+) {
+    SettingsSection("App theme") {
+        ChoiceChips(AppThemeMode.entries, settings.appThemeMode, AppThemeMode::label, onTheme)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            ToggleRow("Material You dynamic color", "Use colors from the system wallpaper", settings.useDynamicColor, onDynamic)
+        }
+        ToggleRow("Material You boot splash", "Use Material You styling for the in-app startup transition", settings.materialYouSplash, onSplash)
+        ToggleRow("Show Live Resource Monitor", "Keep CPU, GPU and RAM with sparklines visible on the analysis screen", settings.showLiveResourceMonitor, onMonitor)
+    }
+}
+
+@Composable
+private fun BoardSettings(
+    settings: EngineSettings,
+    onBoardTheme: (BoardTheme) -> Unit,
+    onPieceTheme: (PieceTheme) -> Unit,
+    onMatchTheme: (Boolean) -> Unit
+) {
+    SettingsSection("Live preview") {
+        ChessBoard(
+            state = ChessRules.initialState(),
+            boardTheme = settings.boardTheme,
+            pieceTheme = settings.pieceTheme,
+            matchBoardToMaterialTheme = settings.matchBoardToMaterialTheme,
+            isFlipped = false,
+            lastMove = null,
+            lastMoveClassification = null,
+            bestMoveUci = null,
+            showBestMoveArrow = false,
+            showCoordinates = false,
+            onMovePlayed = {},
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+    SettingsSection("Board colors") {
+        ToggleRow(
+            "Match Board to Material Theme",
+            "Use tonal app colors for board squares",
+            settings.matchBoardToMaterialTheme,
+            onMatchTheme
+        )
+        ChoiceChips(BoardTheme.entries, settings.boardTheme, BoardTheme::label, onBoardTheme)
+    }
+    SettingsSection("Piece style") {
+        ChoiceChips(PieceTheme.entries, settings.pieceTheme, PieceTheme::label, onPieceTheme)
+    }
+}
+
+@Composable
+private fun AnimationSettings(
+    settings: EngineSettings,
+    onReducedMotion: (Boolean) -> Unit,
+    onGlide: (Boolean) -> Unit,
+    onGlideSpeed: (Float) -> Unit,
+    onSpring: (Float) -> Unit,
+    onCoordinates: (Boolean) -> Unit,
+    onArrows: (Boolean) -> Unit
+) {
+    SettingsSection("Motion") {
+        ToggleRow("Reduced motion", "Use minimal animation", settings.reducedMotion, onReducedMotion)
+        ToggleRow("Piece glide animation", "Animate board moves between squares", settings.pieceGlideAnimation, onGlide)
+        LabeledSlider("Glide speed", settings.pieceGlideSpeed, 0.5f..1.5f) { onGlideSpeed(it) }
+        LabeledSlider("Spring intensity", settings.springMotionIntensity, 0f..2f) { onSpring(it) }
+    }
+    SettingsSection("Board aids") {
+        ToggleRow("Coordinate labels", "Show rank and file labels", settings.showBoardCoordinates, onCoordinates)
+        ToggleRow("Best-move arrows", "Show the engine's top move on the board", settings.showBestMoveArrows, onArrows)
+    }
+}
+
+@Composable
+private fun EngineSettingsPage(
+    settings: EngineSettings,
+    capabilities: DeviceCapabilities,
+    thermal: ThermalBatteryState,
+    effective: EffectiveEngineLimits,
+    availability: StockfishAvailability?,
+    onProfile: (PerformanceProfile) -> Unit,
+    onThreads: (Int) -> Unit,
+    onHash: (Int) -> Unit,
+    onMultiPv: (Int) -> Unit,
+    onLiveTime: (Int) -> Unit,
+    onBatchTime: (Int) -> Unit,
+    onImportBinary: () -> Unit,
+    onThermal: (Boolean) -> Unit,
+    onBattery: (Boolean) -> Unit
+) {
+    SettingsSection("Stockfish") {
+        Text(
+            if (availability?.isReadyToRun == true) "Stockfish is ready" else "Stockfish is unavailable",
+            color = if (availability?.isReadyToRun == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+        )
+        if (availability?.isReadyToRun != true) {
+            FilledTonalButton(onClick = onImportBinary) {
+                Icon(Icons.Rounded.FolderOpen, contentDescription = null)
+                Text("Import engine binary", Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+    SettingsSection("Performance profile") {
+        ChoiceChips(PerformanceProfile.entries, settings.performanceProfile, PerformanceProfile::label, onProfile)
+        Text(settings.performanceProfile.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val maxThreads = capabilities.safeMaxThreads.coerceAtLeast(1)
+        LabeledSlider("Threads", settings.threads.toFloat(), 1f..maxThreads.toFloat()) {
+            onThreads(it.roundToInt())
+        }
+        LabeledSlider("Hash size · ${settings.hashMb} MB", settings.hashMb.toFloat(), 16f..capabilities.safeMaxHashMb.coerceAtLeast(16).toFloat()) {
+            onHash(((it / 16).roundToInt() * 16).coerceIn(16, capabilities.safeMaxHashMb.coerceAtLeast(16)))
+        }
+        LabeledSlider("MultiPV lines · ${settings.multiPv}", settings.multiPv.toFloat(), 1f..3f, steps = 1) {
+            onMultiPv(it.roundToInt())
+        }
+        LabeledSlider("Live search · ${settings.liveMoveTimeMs} ms", settings.liveMoveTimeMs.toFloat(), 300f..6000f) {
+            onLiveTime(((it / 100).roundToInt() * 100).coerceIn(300, 6000))
+        }
+        LabeledSlider("Game review · ${settings.batchMoveTimeMs} ms / ply", settings.batchMoveTimeMs.toFloat(), 150f..2000f) {
+            onBatchTime(((it / 50).roundToInt() * 50).coerceIn(150, 2000))
+        }
+    }
+    SettingsSection("Device guardrails") {
+        Text("Thermal: ${thermal.thermalLabel} · Battery: ${thermal.batteryPercent}% · ${capabilities.availableRamMb}/${capabilities.totalRamMb} MB RAM")
+        effective.throttleReason?.let { Text("Active: $it", color = MaterialTheme.colorScheme.tertiary) }
+        ToggleRow("Thermal guardrail", "Reduce engine load when the device heats up", settings.autoThermalThrottle, onThermal)
+        ToggleRow("Battery guardrail", "Throttle search while unplugged or in power saver", settings.autoBatteryThrottle, onBattery)
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String, content: @Composable () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun <T> ChoiceChips(
+    values: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit
+) {
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        values.forEach { value ->
+            FilterChip(
+                selected = value == selected,
+                onClick = { onSelect(value) },
+                label = { Text(label(value)) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun LabeledSlider(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int = 0,
+    onValue: (Float) -> Unit
+) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        Slider(value = value.coerceIn(range), onValueChange = onValue, valueRange = range, steps = steps)
+    }
+}
