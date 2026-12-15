@@ -55,7 +55,6 @@ jobs:
       - name: Install Android SDK and NDK packages
         shell: bash
         run: |
-          yes | sdkmanager --licenses >/dev/null
           sdkmanager \
             "platforms;android-37" \
             "build-tools;36.0.0" \
