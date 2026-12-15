@@ -1,0 +1,130 @@
+name: Build 16 KB Stockfish
+
+on:
+  workflow_dispatch:
+    inputs:
+      stockfish_tag:
+        description: "Official Stockfish release tag (for example sf_17.1, sf_18, or latest)"
+        required: true
+        default: latest
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android arm64-v8a Stockfish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "ndk;27.2.12479018"
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          ndk_root="${ANDROID_NDK_LATEST_HOME:-}"
+          if [[ -z "$ndk_root" || ! -x "$ndk_root/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++" ]]; then
+            ndk_root="$sdk_root/ndk/27.2.12479018"
+          fi
+          revision="$(sed -n 's/^Pkg.Revision = \([0-9]*\).*/\1/p' "$ndk_root/source.properties")"
+          if [[ -z "$revision" || "$revision" -lt 27 ]]; then
+            echo "This build requires Android NDK r27 or newer." >&2
+            exit 1
+          fi
+          echo "ANDROID_NDK_ROOT=$ndk_root" >> "$GITHUB_ENV"
+
+      - name: Resolve and download official Stockfish source
+        id: source
+        shell: bash
+        env:
+          REQUESTED_TAG: ${{ inputs.stockfish_tag }}
+        run: |
+          set -euo pipefail
+          tag="$REQUESTED_TAG"
+          if [[ "$tag" == "latest" ]]; then
+            tag="$(curl -fsSL https://api.github.com/repos/official-stockfish/Stockfish/releases/latest | jq -er '.tag_name')"
+          fi
+          if [[ ! "$tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "Invalid Stockfish release tag: $tag" >&2
+            exit 1
+          fi
+          url="https://github.com/official-stockfish/Stockfish/archive/refs/tags/${tag}.tar.gz"
+          work="$RUNNER_TEMP/stockfish-build"
+          mkdir -p "$work/source"
+          curl -fL "$url" -o "$work/source.tar.gz"
+          tar -xzf "$work/source.tar.gz" -C "$work/source"
+          source_root="$(find "$work/source" -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          test -n "$source_root"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "source_url=$url" >> "$GITHUB_OUTPUT"
+          echo "work=$work" >> "$GITHUB_OUTPUT"
+          echo "source_root=$source_root" >> "$GITHUB_OUTPUT"
+
+      - name: Download NNUE networks and build 16 KB executable
+        shell: bash
+        env:
+          STOCKFISH_SOURCE_ROOT: ${{ steps.source.outputs.source_root }}
+        run: |
+          set -euo pipefail
+          ndk_bin="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          cd "$STOCKFISH_SOURCE_ROOT/src"
+          make net
+          make -j"$(nproc)" build \
+            ARCH=armv8 \
+            COMP=ndk \
+            CXX="$ndk_bin/aarch64-linux-android24-clang++" \
+            EXTRACXXFLAGS="-O3 -DNDEBUG -fPIE" \
+            EXTRALDFLAGS="-pie -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
+          "$ndk_bin/llvm-strip" --strip-unneeded stockfish
+
+      - name: Verify all ELF load segments and create drop-in ZIP
+        id: package
+        shell: bash
+        env:
+          STOCKFISH_TAG: ${{ steps.source.outputs.tag }}
+          SOURCE_URL: ${{ steps.source.outputs.source_url }}
+          WORK_DIR: ${{ steps.source.outputs.work }}
+          STOCKFISH_SOURCE_ROOT: ${{ steps.source.outputs.source_root }}
+        run: |
+          set -euo pipefail
+          ndk_bin="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          binary="$STOCKFISH_SOURCE_ROOT/src/stockfish"
+          mapfile -t load_segments < <("$ndk_bin/llvm-objdump" -p "$binary" | grep -E '^[[:space:]]*LOAD')
+          if [[ "${#load_segments[@]}" -eq 0 ]]; then
+            echo "No PT_LOAD segments found in the built Stockfish executable." >&2
+            exit 1
+          fi
+          for segment in "${load_segments[@]}"; do
+            printf '%s\n' "$segment"
+            if [[ "$segment" != *"align 2**14"* ]]; then
+              echo "Stockfish segment is not 16 KB aligned: $segment" >&2
+              exit 1
+            fi
+          done
+
+          stage="$WORK_DIR/package"
+          mkdir -p "$stage/jniLibs/arm64-v8a"
+          cp "$binary" "$stage/jniLibs/arm64-v8a/libstockfish.so"
+          sha256="$(sha256sum "$stage/jniLibs/arm64-v8a/libstockfish.so" | awk '{print $1}')"
+          {
+            printf 'Stockfish tag: %s\n' "$STOCKFISH_TAG"
+            printf 'Source archive: %s\n' "$SOURCE_URL"
+            printf 'Binary SHA-256: %s\n' "$sha256"
+            printf 'PT_LOAD alignment: 2**14 (16384 bytes)\n'
+          } > "$stage/VERSION.txt"
+          zip_path="$WORK_DIR/Stockfish-${STOCKFISH_TAG}-android-arm64-16kb.zip"
+          (cd "$stage" && zip -r "$zip_path" jniLibs VERSION.txt)
+          echo "zip_path=$zip_path" >> "$GITHUB_OUTPUT"
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Upload drop-in artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stockfish-${{ steps.source.outputs.tag }}-android-arm64-16kb
+          path: ${{ steps.package.outputs.zip_path }}
+          if-no-files-found: error
+          retention-days: 30
