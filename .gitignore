@@ -1,0 +1,22 @@
+.gradle/
+.kotlin/
+.idea/
+.cxx/
+local.properties
+**/build/
+/build/
+/app/release/
+/captures/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local signing material must never be committed.
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env
+.env.*
+release-key.properties
