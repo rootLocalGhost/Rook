@@ -23,7 +23,6 @@ jobs:
       - name: Install Android NDK
         shell: bash
         run: |
-          yes | sdkmanager --licenses >/dev/null
           sdkmanager "ndk;27.2.12479018"
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           ndk_root="${ANDROID_NDK_LATEST_HOME:-}"
