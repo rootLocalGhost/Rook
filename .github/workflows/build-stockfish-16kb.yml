@@ -26,7 +26,7 @@ jobs:
           sdkmanager "ndk;27.2.12479018"
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           ndk_root="${ANDROID_NDK_LATEST_HOME:-}"
-          if [[ -z "$ndk_root" || ! -x "$ndk_root/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++" ]]; then
+          if [[ -z "$ndk_root" || ! -x "$ndk_root/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" ]]; then
             ndk_root="$sdk_root/ndk/27.2.12479018"
           fi
           revision="$(sed -n 's/^Pkg.Revision = \([0-9]*\).*/\1/p' "$ndk_root/source.properties")"
@@ -92,15 +92,16 @@ jobs:
           set -euo pipefail
           ndk_bin="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
           binary="$STOCKFISH_SOURCE_ROOT/src/stockfish"
-          mapfile -t load_segments < <("$ndk_bin/llvm-objdump" -p "$binary" | grep -E '^[[:space:]]*LOAD')
-          if [[ "${#load_segments[@]}" -eq 0 ]]; then
+          program_headers="$("$ndk_bin/llvm-readelf" --program-headers --wide "$binary")"
+          mapfile -t load_alignments < <(printf '%s\n' "$program_headers" | awk '$1 == "LOAD" { print $NF }')
+          if [[ "${#load_alignments[@]}" -eq 0 ]]; then
             echo "No PT_LOAD segments found in the built Stockfish executable." >&2
             exit 1
           fi
-          for segment in "${load_segments[@]}"; do
-            printf '%s\n' "$segment"
-            if [[ "$segment" != *"align 2**14"* ]]; then
-              echo "Stockfish segment is not 16 KB aligned: $segment" >&2
+          for alignment in "${load_alignments[@]}"; do
+            printf 'PT_LOAD alignment: %s\n' "$alignment"
+            if [[ "$alignment" != "0x4000" ]]; then
+              echo "Stockfish segment is not 16 KB aligned: $alignment" >&2
               exit 1
             fi
           done

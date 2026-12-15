@@ -62,7 +62,7 @@ jobs:
 
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           ndk_root="${ANDROID_NDK_LATEST_HOME:-}"
-          if [[ -z "$ndk_root" || ! -x "$ndk_root/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump" ]]; then
+          if [[ -z "$ndk_root" || ! -x "$ndk_root/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" ]]; then
             ndk_root="$sdk_root/ndk/27.2.12479018"
           fi
           revision="$(sed -n 's/^Pkg.Revision = \([0-9]*\).*/\1/p' "$ndk_root/source.properties")"
@@ -127,7 +127,7 @@ jobs:
           "$ANDROID_BUILD_TOOLS/apksigner" verify --verbose --print-certs "$apk"
           "$ANDROID_BUILD_TOOLS/zipalign" -c -P 16 4 "$apk"
 
-          objdump="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump"
+          readelf="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
           native_dir="$RUNNER_TEMP/rook-native-libs"
           mkdir -p "$native_dir"
           mapfile -t native_entries < <(unzip -Z1 "$apk" | grep -E '^lib/[^/]+/[^/]+\.so$')
@@ -138,14 +138,15 @@ jobs:
           for entry in "${native_entries[@]}"; do
             library="$native_dir/${entry//\//_}"
             unzip -p "$apk" "$entry" > "$library"
-            mapfile -t load_segments < <("$objdump" -p "$library" | grep -E '^[[:space:]]*LOAD')
-            if [[ "${#load_segments[@]}" -eq 0 ]]; then
+            program_headers="$("$readelf" --program-headers --wide "$library")"
+            mapfile -t load_alignments < <(printf '%s\n' "$program_headers" | awk '$1 == "LOAD" { print $NF }')
+            if [[ "${#load_alignments[@]}" -eq 0 ]]; then
               echo "No PT_LOAD segments found in $entry." >&2
               exit 1
             fi
-            for segment in "${load_segments[@]}"; do
-              if [[ "$segment" != *"align 2**14"* ]]; then
-                echo "Non-16-KB PT_LOAD alignment in $entry: $segment" >&2
+            for alignment in "${load_alignments[@]}"; do
+              if [[ "$alignment" != "0x4000" ]]; then
+                echo "Non-16-KB PT_LOAD alignment in $entry: $alignment" >&2
                 exit 1
               fi
             done

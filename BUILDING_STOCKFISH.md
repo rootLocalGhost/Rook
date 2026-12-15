@@ -57,17 +57,18 @@ Verify every `LOAD` segment (not only the first one):
 
 ```bash
 set -euo pipefail
-mapfile -t LOAD_SEGMENTS < <("$BIN/llvm-objdump" -p "$SRC/stockfish" | grep -E '^[[:space:]]*LOAD')
-test "${#LOAD_SEGMENTS[@]}" -gt 0
-for segment in "${LOAD_SEGMENTS[@]}"; do
-  printf '%s\n' "$segment"
-  [[ "$segment" == *"align 2**14"* ]] || {
-    echo "Expected every LOAD segment to use 2**14 alignment." >&2
+PROGRAM_HEADERS="$("$BIN/llvm-readelf" --program-headers --wide "$SRC/stockfish")"
+mapfile -t LOAD_ALIGNMENTS < <(printf '%s\n' "$PROGRAM_HEADERS" | awk '$1 == "LOAD" { print $NF }')
+test "${#LOAD_ALIGNMENTS[@]}" -gt 0
+for alignment in "${LOAD_ALIGNMENTS[@]}"; do
+  printf 'PT_LOAD alignment: %s\n' "$alignment"
+  [[ "$alignment" == "0x4000" ]] || {
+    echo "Expected every LOAD segment to use 0x4000 alignment." >&2
     exit 1
   }
 done
 
-"$BIN/llvm-readelf" -l "$SRC/stockfish" | grep -E 'LOAD|0x4000'
+"$BIN/llvm-readelf" -lW "$SRC/stockfish" | grep -E 'LOAD|0x4000'
 ```
 
 If any load segment reports `2**12` (`0x1000`), do not package or distribute the binary. Rebuild with both linker flags above.
