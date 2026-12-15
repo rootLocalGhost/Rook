@@ -59,21 +59,6 @@ app/src/main/jniLibs/arm64-v8a/libstockfish.so
 
 Use the [Stockfish 16 KB build guide](BUILDING_STOCKFISH.md) to reproduce an engine from an official release tag and verify it before replacing the bundled binary. The on-demand GitHub Actions workflow produces a ZIP whose `jniLibs/` directory can be extracted directly into `app/src/main/`.
 
-## Orion Store and GitHub Releases
-
-The `Release signed APK` workflow publishes a signed, universal APK to GitHub Releases when a `v*` tag is pushed, or when manually dispatched with a version/tag. It builds an APK only (no AAB), verifies its signature and 16 KB alignment, and asks GitHub to generate release notes. The release asset is named `Rook-v<version>-universal.apk`, which Orion Store can discover from the repository's GitHub Releases.
-
-Before enabling the workflow, configure these encrypted GitHub Actions secrets:
-
-- `ANDROID_KEYSTORE_BASE64`: base64-encoded release keystore.
-- `SIGNING_STORE_PASSWORD`
-- `SIGNING_KEY_ALIAS`
-- `SIGNING_KEY_PASSWORD`
-
-The workflow writes the decoded keystore under the runner's temporary directory and supplies its path through `SIGNING_KEYSTORE_PATH`. Never commit keystores, passwords, or signing properties. The release workflow fails rather than publishing an unsigned APK if signing secrets are absent or incomplete.
-
-For local signed builds, set `SIGNING_KEYSTORE_PATH`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, and `SIGNING_KEY_PASSWORD` in the build environment. See [CONTRIBUTING.md](CONTRIBUTING.md) for secret-handling guidance.
-
 ## License
 
 Rook! and its source code are distributed under **GNU General Public License v3.0 or later**; see [LICENSE](LICENSE). Stockfish is also distributed under GPL-3.0-or-later. Its license text is included in the application at `app/src/main/assets/licenses/Stockfish-Copying.txt`; third-party attribution and the current bundled engine checksum are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
