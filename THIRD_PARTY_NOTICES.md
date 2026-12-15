@@ -7,7 +7,7 @@ Rook! bundles the Stockfish chess engine as a separate Android native executable
 The currently checked-in ARM64 engine has SHA-256:
 
 ```text
-E2B5ED84B648D00D6FCB79D382166EA9194B06AB2ED8BDAFD6F0E933D5E6B7EE
+0205ffa3fbe97f05e8aaff4316a16117c24d3b70dc959ed69b197e2b2a272202
 ```
 
 Upstream release tag: NOT RECORDED
