@@ -33,12 +33,26 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          lfs: true
 
       - name: Require Stockfish source provenance
         shell: bash
         run: |
+          set -euo pipefail
           if grep -q '^Upstream release tag: NOT RECORDED$' THIRD_PARTY_NOTICES.md; then
             echo "Record the exact Stockfish release tag and binary checksum in THIRD_PARTY_NOTICES.md before publishing." >&2
+            exit 1
+          fi
+          binary="app/src/main/jniLibs/arm64-v8a/libstockfish.so"
+          expected_sha256="$(grep -Eo '^[[:xdigit:]]{64}$' THIRD_PARTY_NOTICES.md | head -n 1 | tr '[:upper:]' '[:lower:]')"
+          actual_sha256="$(sha256sum "$binary" | cut -d ' ' -f 1)"
+          if [[ -z "$expected_sha256" || "$actual_sha256" != "$expected_sha256" ]]; then
+            echo "Stockfish binary checksum does not match THIRD_PARTY_NOTICES.md." >&2
+            echo "Expected: ${expected_sha256:-missing}; actual: $actual_sha256" >&2
+            exit 1
+          fi
+          if [[ "$(head -c 4 "$binary" | od -An -tx1 | tr -d ' \n')" != "7f454c46" ]]; then
+            echo "Stockfish was not checked out as an ELF binary; verify Git LFS checkout." >&2
             exit 1
           fi
 

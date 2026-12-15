@@ -12,7 +12,9 @@ The currently checked-in ARM64 engine has SHA-256:
 
 Upstream release tag: sf_19
 
-Its ELF load segments were verified to use 16 KB (`0x4000`) alignment. The exact upstream release tag for this pre-existing binary is not recorded in the repository. Before a public binary release, use the `Build 16 KB Stockfish` workflow to produce a tag-identified binary and update this notice with the tag and checksum. See [BUILDING_STOCKFISH.md](BUILDING_STOCKFISH.md).
+Source archive: https://github.com/official-stockfish/Stockfish/archive/refs/tags/sf_19.tar.gz
+
+Its ELF load segments were verified to use 16 KB (`0x4000`) alignment. The release workflow checks that the checked-out binary matches this SHA-256 before building. See [BUILDING_STOCKFISH.md](BUILDING_STOCKFISH.md) for the reproducible build process.
 
 The Stockfish binary is not relicensed by the Rook! project license. Review GPL-3.0-or-later requirements and provide the corresponding source/build information when distributing the APK.
 
