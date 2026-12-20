@@ -478,7 +478,9 @@ class UciEngineRunner(
     }
 
     private suspend fun readLoop(reader: BufferedReader) {
-        runCatching { AndroidProcess.setThreadPriority(AndroidProcess.THREAD_PRIORITY_BACKGROUND) }
+        try {
+            AndroidProcess.setThreadPriority(AndroidProcess.THREAD_PRIORITY_BACKGROUND)
+        } catch (_: Throwable) {}
         try {
             while (scope.isActive) {
                 val line = withContext(Dispatchers.IO) { reader.readLine() } ?: break
