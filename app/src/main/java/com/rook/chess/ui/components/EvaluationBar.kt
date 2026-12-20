@@ -1,4 +1,4 @@
-package com.rook.chess.ui.components
+package com.rootlocalghost.rook.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -27,10 +27,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rook.chess.domain.model.MoveEval
-import com.rook.chess.engine.EngineRunnerState
+import com.rootlocalghost.rook.domain.model.MoveEval
+import com.rootlocalghost.rook.engine.EngineRunnerState
 import kotlinx.coroutines.flow.StateFlow
-import com.rook.chess.ui.theme.LocalReducedMotion
+import com.rootlocalghost.rook.ui.theme.LocalReducedMotion
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

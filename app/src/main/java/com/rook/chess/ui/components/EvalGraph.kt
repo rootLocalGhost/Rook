@@ -1,4 +1,4 @@
-package com.rook.chess.ui.components
+package com.rootlocalghost.rook.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,8 +25,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import com.rook.chess.domain.model.MoveNode
-import com.rook.chess.ui.theme.LocalReducedMotion
+import com.rootlocalghost.rook.domain.model.MoveNode
+import com.rootlocalghost.rook.ui.theme.LocalReducedMotion
 import kotlin.math.roundToInt
 
 @Composable

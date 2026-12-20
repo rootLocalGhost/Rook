@@ -1,4 +1,4 @@
-package com.rook.chess.ui.screens
+package com.rootlocalghost.rook.ui.screens
 
 import android.net.Uri
 import android.os.Build
@@ -52,17 +52,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.rook.chess.domain.chess.ChessRules
-import com.rook.chess.engine.AppThemeMode
-import com.rook.chess.engine.BoardTheme
-import com.rook.chess.engine.DeviceCapabilities
-import com.rook.chess.engine.EffectiveEngineLimits
-import com.rook.chess.engine.EngineSettings
-import com.rook.chess.engine.PerformanceProfile
-import com.rook.chess.engine.PieceTheme
-import com.rook.chess.engine.StockfishAvailability
-import com.rook.chess.engine.ThermalBatteryState
-import com.rook.chess.ui.components.ChessBoard
+import com.rootlocalghost.rook.domain.chess.ChessRules
+import com.rootlocalghost.rook.engine.AppThemeMode
+import com.rootlocalghost.rook.engine.BoardTheme
+import com.rootlocalghost.rook.engine.DeviceCapabilities
+import com.rootlocalghost.rook.engine.EffectiveEngineLimits
+import com.rootlocalghost.rook.engine.EngineSettings
+import com.rootlocalghost.rook.engine.PerformanceProfile
+import com.rootlocalghost.rook.engine.PieceTheme
+import com.rootlocalghost.rook.engine.StockfishAvailability
+import com.rootlocalghost.rook.engine.ThermalBatteryState
+import com.rootlocalghost.rook.ui.components.ChessBoard
 import kotlin.math.roundToInt
 
 private enum class SettingsPage(

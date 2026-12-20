@@ -1,13 +1,13 @@
-package com.rook.chess.domain.chess
+package com.rootlocalghost.rook.domain.chess
 
 import androidx.compose.runtime.Immutable
-import com.rook.chess.domain.model.GameState
-import com.rook.chess.domain.model.Move
-import com.rook.chess.domain.model.MoveClassification
-import com.rook.chess.domain.model.MoveEval
-import com.rook.chess.domain.model.MoveNode
-import com.rook.chess.domain.model.PieceColor
-import com.rook.chess.domain.model.TerminalOutcome
+import com.rootlocalghost.rook.domain.model.GameState
+import com.rootlocalghost.rook.domain.model.Move
+import com.rootlocalghost.rook.domain.model.MoveClassification
+import com.rootlocalghost.rook.domain.model.MoveEval
+import com.rootlocalghost.rook.domain.model.MoveNode
+import com.rootlocalghost.rook.domain.model.PieceColor
+import com.rootlocalghost.rook.domain.model.TerminalOutcome
 import kotlin.math.abs
 import kotlin.math.exp
 

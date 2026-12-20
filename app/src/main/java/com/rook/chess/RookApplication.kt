@@ -1,16 +1,16 @@
-package com.rook.chess
+package com.rootlocalghost.rook
 
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
-import com.rook.chess.data.SettingsRepository
-import com.rook.chess.engine.DeviceCapabilities
-import com.rook.chess.engine.DeviceCapabilitiesProvider
-import com.rook.chess.engine.EngineBinaryLocator
-import com.rook.chess.engine.ThermalBatteryMonitor
-import com.rook.chess.engine.UciEngineRunner
+import com.rootlocalghost.rook.data.SettingsRepository
+import com.rootlocalghost.rook.engine.DeviceCapabilities
+import com.rootlocalghost.rook.engine.DeviceCapabilitiesProvider
+import com.rootlocalghost.rook.engine.EngineBinaryLocator
+import com.rootlocalghost.rook.engine.ThermalBatteryMonitor
+import com.rootlocalghost.rook.engine.UciEngineRunner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope

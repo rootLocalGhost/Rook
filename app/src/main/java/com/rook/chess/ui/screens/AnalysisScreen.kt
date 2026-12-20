@@ -1,4 +1,4 @@
-package com.rook.chess.ui.screens
+package com.rootlocalghost.rook.ui.screens
 
 import android.content.ClipboardManager
 import android.content.Context
@@ -30,15 +30,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.LastPage
+import androidx.compose.material.icons.automirrored.rounded.NavigateBefore
+import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.FirstPage
 import androidx.compose.material.icons.rounded.FlipCameraAndroid
-import androidx.compose.material.icons.rounded.LastPage
-import androidx.compose.material.icons.rounded.NavigateBefore
-import androidx.compose.material.icons.rounded.NavigateNext
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
@@ -86,23 +86,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.rook.chess.domain.model.PgnGame
-import com.rook.chess.domain.model.ImmutableSnapshotList
-import com.rook.chess.engine.EffectiveEngineLimits
-import com.rook.chess.engine.EngineRunnerState
-import com.rook.chess.engine.EngineSettings
-import com.rook.chess.engine.EngineStatus
-import com.rook.chess.engine.PvLine
-import com.rook.chess.engine.ResourceMonitor
-import com.rook.chess.engine.ResourceUsageSnapshot
-import com.rook.chess.R
-import com.rook.chess.ui.AnalysisUiState
-import com.rook.chess.ui.PvPreviewState
-import com.rook.chess.ui.components.ChessBoard
-import com.rook.chess.ui.components.EvalGraph
-import com.rook.chess.ui.components.EvaluationBar
-import com.rook.chess.ui.components.MoveListPanel
-import com.rook.chess.ui.components.RookBrandMark
+import com.rootlocalghost.rook.domain.model.PgnGame
+import com.rootlocalghost.rook.domain.model.ImmutableSnapshotList
+import com.rootlocalghost.rook.engine.EffectiveEngineLimits
+import com.rootlocalghost.rook.engine.EngineRunnerState
+import com.rootlocalghost.rook.engine.EngineSettings
+import com.rootlocalghost.rook.engine.EngineStatus
+import com.rootlocalghost.rook.engine.PvLine
+import com.rootlocalghost.rook.engine.ResourceMonitor
+import com.rootlocalghost.rook.engine.ResourceUsageSnapshot
+import com.rootlocalghost.rook.R
+import com.rootlocalghost.rook.ui.AnalysisUiState
+import com.rootlocalghost.rook.ui.PvPreviewState
+import com.rootlocalghost.rook.ui.components.ChessBoard
+import com.rootlocalghost.rook.ui.components.EvalGraph
+import com.rootlocalghost.rook.ui.components.EvaluationBar
+import com.rootlocalghost.rook.ui.components.MoveListPanel
+import com.rootlocalghost.rook.ui.components.RookBrandMark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -122,14 +122,14 @@ fun AnalysisScreen(
     onImportPgnText: (String) -> Unit,
     onClearImportError: () -> Unit,
     onSelectGame: (Int) -> Unit,
-    onSelectNode: (com.rook.chess.domain.model.MoveNode) -> Unit,
+    onSelectNode: (com.rootlocalghost.rook.domain.model.MoveNode) -> Unit,
     onFirst: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onLast: () -> Unit,
     onFlipBoard: () -> Unit,
     onToggleLiveEngine: () -> Unit,
-    onPlayBoardMove: (com.rook.chess.domain.model.Move) -> Unit,
+    onPlayBoardMove: (com.rootlocalghost.rook.domain.model.Move) -> Unit,
     onPreviewPvMove: (PvLine, Int) -> Unit,
     onClearPvPreview: () -> Unit,
     onStartBatchAnalysis: () -> Unit,
@@ -154,7 +154,7 @@ fun AnalysisScreen(
     val activeGame = uiState.activeGame
     val currentEval = uiState.currentNode?.eval
     val activeMainline by produceState(
-        initialValue = ImmutableSnapshotList.empty<com.rook.chess.domain.model.MoveNode>(),
+        initialValue = ImmutableSnapshotList.empty<com.rootlocalghost.rook.domain.model.MoveNode>(),
         activeGame
     ) {
         value = ImmutableSnapshotList.copyOf(
@@ -732,13 +732,13 @@ private fun NavigationControlBar(
                     Icon(Icons.Rounded.FirstPage, contentDescription = "First move")
                 }
                 FilledTonalIconButton(onClick = onPrev) {
-                    Icon(Icons.Rounded.NavigateBefore, contentDescription = "Previous move")
+                    Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = "Previous move")
                 }
                 FilledTonalIconButton(onClick = onNext) {
-                    Icon(Icons.Rounded.NavigateNext, contentDescription = "Next move")
+                    Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = "Next move")
                 }
                 FilledTonalIconButton(onClick = onLast) {
-                    Icon(Icons.Rounded.LastPage, contentDescription = "Last move")
+                    Icon(Icons.AutoMirrored.Rounded.LastPage, contentDescription = "Last move")
                 }
                 FilledTonalIconButton(onClick = onFlipBoard) {
                     Icon(
@@ -895,9 +895,9 @@ private fun PvLinesPanel(
 @Composable
 private fun BatchAnalysisSection(
     uiState: AnalysisUiState,
-    mainline: List<com.rook.chess.domain.model.MoveNode>,
+    mainline: List<com.rootlocalghost.rook.domain.model.MoveNode>,
     onCancelBatch: () -> Unit,
-    onSelectNode: (com.rook.chess.domain.model.MoveNode) -> Unit,
+    onSelectNode: (com.rootlocalghost.rook.domain.model.MoveNode) -> Unit,
     onOpenGameSelector: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme

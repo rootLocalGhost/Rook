@@ -1,14 +1,14 @@
-package com.rook.chess.data
+package com.rootlocalghost.rook.data
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.rook.chess.engine.BoardTheme
-import com.rook.chess.engine.AppThemeMode
-import com.rook.chess.engine.DeviceCapabilities
-import com.rook.chess.engine.DeviceCapabilitiesProvider
-import com.rook.chess.engine.EngineSettings
-import com.rook.chess.engine.PieceTheme
-import com.rook.chess.engine.PerformanceProfile
+import com.rootlocalghost.rook.engine.BoardTheme
+import com.rootlocalghost.rook.engine.AppThemeMode
+import com.rootlocalghost.rook.engine.DeviceCapabilities
+import com.rootlocalghost.rook.engine.DeviceCapabilitiesProvider
+import com.rootlocalghost.rook.engine.EngineSettings
+import com.rootlocalghost.rook.engine.PieceTheme
+import com.rootlocalghost.rook.engine.PerformanceProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

@@ -1,10 +1,10 @@
-package com.rook.chess
+package com.rootlocalghost.rook
 
-import com.rook.chess.engine.DeviceCapabilities
-import com.rook.chess.engine.DeviceCapabilitiesProvider
-import com.rook.chess.engine.EngineSettings
-import com.rook.chess.engine.ThermalBatteryState
-import com.rook.chess.engine.ThrottleLevel
+import com.rootlocalghost.rook.engine.DeviceCapabilities
+import com.rootlocalghost.rook.engine.DeviceCapabilitiesProvider
+import com.rootlocalghost.rook.engine.EngineSettings
+import com.rootlocalghost.rook.engine.ThermalBatteryState
+import com.rootlocalghost.rook.engine.ThrottleLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

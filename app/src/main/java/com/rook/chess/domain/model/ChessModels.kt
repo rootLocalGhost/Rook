@@ -1,4 +1,4 @@
-package com.rook.chess.domain.model
+package com.rootlocalghost.rook.domain.model
 
 import androidx.compose.runtime.Immutable
 

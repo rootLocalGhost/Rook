@@ -1,7 +1,7 @@
-package com.rook.chess
+package com.rootlocalghost.rook
 
-import com.rook.chess.domain.chess.ChessRules
-import com.rook.chess.domain.pgn.PgnParser
+import com.rootlocalghost.rook.domain.chess.ChessRules
+import com.rootlocalghost.rook.domain.pgn.PgnParser
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

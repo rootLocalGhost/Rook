@@ -1,4 +1,4 @@
-package com.rook.chess.ui
+package com.rootlocalghost.rook.ui
 
 import android.app.Application
 import android.net.Uri
@@ -6,31 +6,31 @@ import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.rook.chess.RookApplication
-import com.rook.chess.domain.chess.ChessRules
-import com.rook.chess.domain.chess.GameAccuracy
-import com.rook.chess.domain.chess.GameReviewAnalysis
-import com.rook.chess.domain.model.GameState
-import com.rook.chess.domain.model.ImmutableSnapshotList
-import com.rook.chess.domain.model.Move
-import com.rook.chess.domain.model.MoveEval
-import com.rook.chess.domain.model.MoveNode
-import com.rook.chess.domain.model.PgnGame
-import com.rook.chess.domain.pgn.PgnParser
-import com.rook.chess.data.SavedGamesRepository
-import com.rook.chess.data.SavedPgnReview
-import com.rook.chess.engine.BoardTheme
-import com.rook.chess.engine.AppThemeMode
-import com.rook.chess.engine.DeviceCapabilities
-import com.rook.chess.engine.DeviceCapabilitiesProvider
-import com.rook.chess.engine.EffectiveEngineLimits
-import com.rook.chess.engine.EngineRunnerState
-import com.rook.chess.engine.EngineSettings
-import com.rook.chess.engine.PerformanceProfile
-import com.rook.chess.engine.PieceTheme
-import com.rook.chess.engine.PvLine
-import com.rook.chess.engine.StockfishAvailability
-import com.rook.chess.engine.ThermalBatteryState
+import com.rootlocalghost.rook.RookApplication
+import com.rootlocalghost.rook.domain.chess.ChessRules
+import com.rootlocalghost.rook.domain.chess.GameAccuracy
+import com.rootlocalghost.rook.domain.chess.GameReviewAnalysis
+import com.rootlocalghost.rook.domain.model.GameState
+import com.rootlocalghost.rook.domain.model.ImmutableSnapshotList
+import com.rootlocalghost.rook.domain.model.Move
+import com.rootlocalghost.rook.domain.model.MoveEval
+import com.rootlocalghost.rook.domain.model.MoveNode
+import com.rootlocalghost.rook.domain.model.PgnGame
+import com.rootlocalghost.rook.domain.pgn.PgnParser
+import com.rootlocalghost.rook.data.SavedGamesRepository
+import com.rootlocalghost.rook.data.SavedPgnReview
+import com.rootlocalghost.rook.engine.BoardTheme
+import com.rootlocalghost.rook.engine.AppThemeMode
+import com.rootlocalghost.rook.engine.DeviceCapabilities
+import com.rootlocalghost.rook.engine.DeviceCapabilitiesProvider
+import com.rootlocalghost.rook.engine.EffectiveEngineLimits
+import com.rootlocalghost.rook.engine.EngineRunnerState
+import com.rootlocalghost.rook.engine.EngineSettings
+import com.rootlocalghost.rook.engine.PerformanceProfile
+import com.rootlocalghost.rook.engine.PieceTheme
+import com.rootlocalghost.rook.engine.PvLine
+import com.rootlocalghost.rook.engine.StockfishAvailability
+import com.rootlocalghost.rook.engine.ThermalBatteryState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -715,7 +715,7 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun restoreGameAnnotations(
         game: PgnGame,
-        savedAnnotations: com.rook.chess.data.SavedGameAnnotations?
+        savedAnnotations: com.rootlocalghost.rook.data.SavedGameAnnotations?
     ): PgnGame {
         val savedEvals = savedAnnotations?.evaluations ?: return game
         val positions = listOf(game.root) + game.mainline()

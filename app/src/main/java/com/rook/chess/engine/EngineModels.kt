@@ -1,7 +1,7 @@
-package com.rook.chess.engine
+package com.rootlocalghost.rook.engine
 
 import androidx.compose.runtime.Immutable
-import com.rook.chess.domain.model.MoveEval
+import com.rootlocalghost.rook.domain.model.MoveEval
 
 enum class PerformanceProfile(val label: String, val description: String) {
     BATTERY_SAFE(

@@ -1,4 +1,4 @@
-package com.rook.chess.engine
+package com.rootlocalghost.rook.engine
 
 import android.content.Context
 import android.os.Process as AndroidProcess
@@ -6,11 +6,11 @@ import android.system.Os
 import android.system.OsConstants
 import android.util.Log
 import androidx.compose.runtime.Immutable
-import com.rook.chess.domain.chess.ChessRules
-import com.rook.chess.domain.model.GameState
-import com.rook.chess.domain.model.ImmutableSnapshotList
-import com.rook.chess.domain.model.MoveEval
-import com.rook.chess.domain.model.PieceColor
+import com.rootlocalghost.rook.domain.chess.ChessRules
+import com.rootlocalghost.rook.domain.model.GameState
+import com.rootlocalghost.rook.domain.model.ImmutableSnapshotList
+import com.rootlocalghost.rook.domain.model.MoveEval
+import com.rootlocalghost.rook.domain.model.PieceColor
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler

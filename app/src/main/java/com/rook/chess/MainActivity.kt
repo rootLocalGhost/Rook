@@ -1,4 +1,4 @@
-package com.rook.chess
+package com.rootlocalghost.rook
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -33,12 +33,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.rook.chess.ui.RookViewModel
-import com.rook.chess.engine.AppThemeMode
-import com.rook.chess.ui.components.RookBrandMark
-import com.rook.chess.ui.screens.AnalysisScreen
-import com.rook.chess.ui.screens.SettingsScreen
-import com.rook.chess.ui.theme.RookTheme
+import com.rootlocalghost.rook.ui.RookViewModel
+import com.rootlocalghost.rook.engine.AppThemeMode
+import com.rootlocalghost.rook.ui.components.RookBrandMark
+import com.rootlocalghost.rook.ui.screens.AnalysisScreen
+import com.rootlocalghost.rook.ui.screens.SettingsScreen
+import com.rootlocalghost.rook.ui.theme.RookTheme
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {

@@ -1,10 +1,10 @@
-package com.rook.chess.domain.pgn
+package com.rootlocalghost.rook.domain.pgn
 
-import com.rook.chess.domain.chess.ChessRules
-import com.rook.chess.domain.model.GameState
-import com.rook.chess.domain.model.MoveNode
-import com.rook.chess.domain.model.PgnGame
-import com.rook.chess.domain.model.PgnHeaders
+import com.rootlocalghost.rook.domain.chess.ChessRules
+import com.rootlocalghost.rook.domain.model.GameState
+import com.rootlocalghost.rook.domain.model.MoveNode
+import com.rootlocalghost.rook.domain.model.PgnGame
+import com.rootlocalghost.rook.domain.model.PgnHeaders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -277,7 +277,7 @@ object PgnParser {
     private class MutableNode(
         val id: String,
         val ply: Int,
-        val move: com.rook.chess.domain.model.Move?,
+        val move: com.rootlocalghost.rook.domain.model.Move?,
         val san: String,
         val stateAfter: GameState,
         var comment: String? = null,

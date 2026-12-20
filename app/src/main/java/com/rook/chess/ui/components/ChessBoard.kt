@@ -1,4 +1,4 @@
-package com.rook.chess.ui.components
+package com.rootlocalghost.rook.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
@@ -53,18 +53,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rook.chess.R
-import com.rook.chess.domain.chess.ChessRules
-import com.rook.chess.domain.model.GameState
-import com.rook.chess.domain.model.Move
-import com.rook.chess.domain.model.MoveClassification
-import com.rook.chess.domain.model.Piece
-import com.rook.chess.domain.model.PieceColor
-import com.rook.chess.domain.model.PieceType
-import com.rook.chess.domain.model.Square
-import com.rook.chess.engine.BoardTheme
-import com.rook.chess.engine.PieceTheme
-import com.rook.chess.ui.theme.LocalReducedMotion
+import com.rootlocalghost.rook.R
+import com.rootlocalghost.rook.domain.chess.ChessRules
+import com.rootlocalghost.rook.domain.model.GameState
+import com.rootlocalghost.rook.domain.model.Move
+import com.rootlocalghost.rook.domain.model.MoveClassification
+import com.rootlocalghost.rook.domain.model.Piece
+import com.rootlocalghost.rook.domain.model.PieceColor
+import com.rootlocalghost.rook.domain.model.PieceType
+import com.rootlocalghost.rook.domain.model.Square
+import com.rootlocalghost.rook.engine.BoardTheme
+import com.rootlocalghost.rook.engine.PieceTheme
+import com.rootlocalghost.rook.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs

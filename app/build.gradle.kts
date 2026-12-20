@@ -30,11 +30,11 @@ if (releaseSigningConfigured) {
 }
 
 android {
-    namespace = "com.rook.chess"
+    namespace = "com.rootlocalghost.rook"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.rook.chess"
+        applicationId = "com.rootlocalghost.rook"
         minSdk = 29
         targetSdk = 36
         versionCode = appVersionCode

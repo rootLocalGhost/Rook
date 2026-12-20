@@ -1,7 +1,7 @@
-package com.rook.chess
+package com.rootlocalghost.rook
 
 import android.os.PowerManager
-import com.rook.chess.engine.ResourceUsageSnapshot
+import com.rootlocalghost.rook.engine.ResourceUsageSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

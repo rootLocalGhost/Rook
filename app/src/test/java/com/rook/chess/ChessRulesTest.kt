@@ -1,17 +1,17 @@
-package com.rook.chess
+package com.rootlocalghost.rook
 
 import com.github.bhlangonijr.chesslib.Board
 import com.github.bhlangonijr.chesslib.Piece as LibPiece
 import com.github.bhlangonijr.chesslib.Square as LibSquare
 import com.github.bhlangonijr.chesslib.move.Move as LibMove
-import com.rook.chess.domain.chess.ChessRules
-import com.rook.chess.domain.model.Piece
-import com.rook.chess.domain.model.Move
-import com.rook.chess.domain.model.PieceColor
-import com.rook.chess.domain.model.PieceType
-import com.rook.chess.domain.model.Square
-import com.rook.chess.R
-import com.rook.chess.ui.components.pieceDrawableRes
+import com.rootlocalghost.rook.domain.chess.ChessRules
+import com.rootlocalghost.rook.domain.model.Piece
+import com.rootlocalghost.rook.domain.model.Move
+import com.rootlocalghost.rook.domain.model.PieceColor
+import com.rootlocalghost.rook.domain.model.PieceType
+import com.rootlocalghost.rook.domain.model.Square
+import com.rootlocalghost.rook.R
+import com.rootlocalghost.rook.ui.components.pieceDrawableRes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

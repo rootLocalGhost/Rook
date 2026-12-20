@@ -1,14 +1,14 @@
-package com.rook.chess
+package com.rootlocalghost.rook
 
-import com.rook.chess.domain.chess.ChessRules
-import com.rook.chess.domain.chess.GameReviewAnalysis
-import com.rook.chess.domain.model.Move
-import com.rook.chess.domain.model.MoveClassification
-import com.rook.chess.domain.model.MoveEval
-import com.rook.chess.domain.model.MoveNode
-import com.rook.chess.domain.model.PieceColor
-import com.rook.chess.domain.model.Square
-import com.rook.chess.domain.model.TerminalOutcome
+import com.rootlocalghost.rook.domain.chess.ChessRules
+import com.rootlocalghost.rook.domain.chess.GameReviewAnalysis
+import com.rootlocalghost.rook.domain.model.Move
+import com.rootlocalghost.rook.domain.model.MoveClassification
+import com.rootlocalghost.rook.domain.model.MoveEval
+import com.rootlocalghost.rook.domain.model.MoveNode
+import com.rootlocalghost.rook.domain.model.PieceColor
+import com.rootlocalghost.rook.domain.model.Square
+import com.rootlocalghost.rook.domain.model.TerminalOutcome
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

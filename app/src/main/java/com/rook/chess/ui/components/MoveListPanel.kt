@@ -1,4 +1,4 @@
-package com.rook.chess.ui.components
+package com.rootlocalghost.rook.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,7 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.rook.chess.domain.model.MoveNode
+import com.rootlocalghost.rook.domain.model.MoveNode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

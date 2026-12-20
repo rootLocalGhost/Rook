@@ -1,17 +1,17 @@
-package com.rook.chess.domain.chess
+package com.rootlocalghost.rook.domain.chess
 
 import com.github.bhlangonijr.chesslib.Board
 import com.github.bhlangonijr.chesslib.CastleRight
 import com.github.bhlangonijr.chesslib.Constants
 import com.github.bhlangonijr.chesslib.Side
 import com.github.bhlangonijr.chesslib.move.MoveList
-import com.rook.chess.domain.model.CastlingRights
-import com.rook.chess.domain.model.GameState
-import com.rook.chess.domain.model.Move
-import com.rook.chess.domain.model.Piece
-import com.rook.chess.domain.model.PieceColor
-import com.rook.chess.domain.model.PieceType
-import com.rook.chess.domain.model.Square
+import com.rootlocalghost.rook.domain.model.CastlingRights
+import com.rootlocalghost.rook.domain.model.GameState
+import com.rootlocalghost.rook.domain.model.Move
+import com.rootlocalghost.rook.domain.model.Piece
+import com.rootlocalghost.rook.domain.model.PieceColor
+import com.rootlocalghost.rook.domain.model.PieceType
+import com.rootlocalghost.rook.domain.model.Square
 import com.github.bhlangonijr.chesslib.Piece as LibPiece
 import com.github.bhlangonijr.chesslib.PieceType as LibPieceType
 import com.github.bhlangonijr.chesslib.Square as LibSquare

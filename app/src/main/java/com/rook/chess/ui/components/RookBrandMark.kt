@@ -1,4 +1,4 @@
-package com.rook.chess.ui.components
+package com.rootlocalghost.rook.ui.components
 
 import android.os.Build
 import androidx.compose.foundation.Image
@@ -17,7 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.rook.chess.R
+import com.rootlocalghost.rook.R
 
 @Composable
 fun RookBrandMark(

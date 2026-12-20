@@ -1,4 +1,4 @@
-package com.rook.chess.ui.theme
+package com.rootlocalghost.rook.ui.theme
 
 import android.os.Build
 import android.provider.Settings

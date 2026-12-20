@@ -1,4 +1,4 @@
-package com.rook.chess.engine
+package com.rootlocalghost.rook.engine
 
 import android.content.BroadcastReceiver
 import android.content.Context
