@@ -29,4 +29,4 @@ $env:ANDROID_HOME = "C:\Users\GHOST\AppData\Local\Android\Sdk"
 
 ## Change History
 
-- **2026-12-29 (v1.1.0):** Aligned source folders to `com.rootlocalghost.rook`, updated `composeBom` (`2026.12.00`) and `activityCompose` (`1.13.1`), added `core-splashscreen`, bundled offline fonts, applied signature Lime theme with Light/Dark/Black modes, redesigned logo & animated hero SVG, added in-app changelog, fixed security issues (ELF check, FEN sanitization, `allowBackup=false`, receiver flag), optimized `EvalGraph` and PGN file import, and added full repo documentation & GitHub templates.
+- **2026-12-29 (v2.0.0):** Aligned source folders to `com.rootlocalghost.rook`, updated `composeBom` (`2026.12.00`) and `activityCompose` (`1.13.1`), added `core-splashscreen`, bundled offline fonts, applied signature Lime theme with Light/Dark/Black modes, redesigned logo & animated hero SVG, added in-app changelog, fixed security issues (ELF check, FEN sanitization, `allowBackup=false`, receiver flag), optimized `EvalGraph` and PGN file import, and added full repo documentation & GitHub templates.

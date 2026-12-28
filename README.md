@@ -33,7 +33,7 @@ See [FEATURES.md](FEATURES.md), [ARCHITECTURE.md](ARCHITECTURE.md), [PRIVACY_AND
 
 ## Project History
 
-Rook! began as a compact, offline chess reviewer designed to bring fast Stockfish NNUE analysis and clean Material 3 Expressive ergonomics to Android without accounts or cloud servers. Version `1.1.0` introduced the signature Lime palette, offline bundled fonts, OLED Black mode, hardened engine security, and performance optimizations.
+Rook! began as a compact, offline chess reviewer designed to bring fast Stockfish NNUE analysis and clean Material 3 Expressive ergonomics to Android without accounts or cloud servers. Version `2.0.0` introduced the signature Lime palette, offline bundled fonts, OLED Black mode, hardened engine security, and performance optimizations.
 
 ---
 

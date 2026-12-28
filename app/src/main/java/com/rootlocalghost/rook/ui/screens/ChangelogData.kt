@@ -13,7 +13,7 @@ data class ChangelogRelease(
 object RookChangelog {
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
-            version = "1.1.0",
+            version = "2.0.0",
             date = "2026-12-29",
             title = "Signature Lime & Expressive Polish",
             items = listOf(
