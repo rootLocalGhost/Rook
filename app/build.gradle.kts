@@ -3,8 +3,16 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val appVersionName = providers.gradleProperty("versionName").getOrElse("1.0.0")
-val appVersionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(1)
+// Easy version management:
+// Edit rook.versionName and rook.versionCode in gradle.properties,
+// or pass -PversionName=x.y.z -PversionCode=n on the command line.
+val appVersionName = providers.gradleProperty("versionName")
+    .orElse(providers.gradleProperty("rook.versionName"))
+    .getOrElse("1.1.0")
+val appVersionCode = providers.gradleProperty("versionCode")
+    .orElse(providers.gradleProperty("rook.versionCode"))
+    .map { it.toInt() }
+    .getOrElse(2)
 
 val releaseSigningValues = mapOf(
     "SIGNING_KEYSTORE_PATH" to providers.environmentVariable("SIGNING_KEYSTORE_PATH").orNull,
@@ -104,6 +112,7 @@ androidComponents {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
