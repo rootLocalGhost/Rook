@@ -43,7 +43,14 @@ enum class PieceTheme(val label: String) {
 enum class AppThemeMode(val label: String) {
     SYSTEM("System"),
     LIGHT("Light"),
-    DARK("Dark")
+    DARK("Dark"),
+    BLACK("Black")
+}
+
+enum class AppFontFamily(val label: String, val description: String) {
+    GOOGLE_SANS_ROUNDED("Google Sans Rounded", "Default rounded Rook! typeface"),
+    EDITORIAL("Jakarta + Inter", "Plus Jakarta Sans headings with Inter body"),
+    SYSTEM("System", "Use your device system typeface")
 }
 
 enum class EngineStatus {
@@ -145,7 +152,8 @@ data class EngineSettings(
     val pieceGlideSpeed: Float = 1f,
     val springMotionIntensity: Float = 1f,
     val appThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    val useDynamicColor: Boolean = true,
+    val fontFamily: AppFontFamily = AppFontFamily.GOOGLE_SANS_ROUNDED,
+    val useDynamicColor: Boolean = false,
     val reducedMotion: Boolean = false,
     val showLiveResourceMonitor: Boolean = true,
     val materialYouSplash: Boolean = true

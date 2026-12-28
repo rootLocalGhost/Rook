@@ -2,8 +2,9 @@ package com.rootlocalghost.rook.data
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.rootlocalghost.rook.engine.BoardTheme
+import com.rootlocalghost.rook.engine.AppFontFamily
 import com.rootlocalghost.rook.engine.AppThemeMode
+import com.rootlocalghost.rook.engine.BoardTheme
 import com.rootlocalghost.rook.engine.DeviceCapabilities
 import com.rootlocalghost.rook.engine.DeviceCapabilitiesProvider
 import com.rootlocalghost.rook.engine.EngineSettings
@@ -55,6 +56,9 @@ class SettingsRepository(
         val appThemeMode = prefs.getString("appThemeMode", AppThemeMode.SYSTEM.name)
             ?.let { runCatching { AppThemeMode.valueOf(it) }.getOrNull() }
             ?: AppThemeMode.SYSTEM
+        val fontFamily = prefs.getString("fontFamily", AppFontFamily.GOOGLE_SANS_ROUNDED.name)
+            ?.let { runCatching { AppFontFamily.valueOf(it) }.getOrNull() }
+            ?: AppFontFamily.GOOGLE_SANS_ROUNDED
 
         return EngineSettings(
             performanceProfile = profile,
@@ -75,7 +79,8 @@ class SettingsRepository(
             pieceGlideSpeed = prefs.getFloat("pieceGlideSpeed", 1f).coerceIn(0.5f, 1.5f),
             springMotionIntensity = prefs.getFloat("springMotionIntensity", 1f).coerceIn(0f, 2f),
             appThemeMode = appThemeMode,
-            useDynamicColor = prefs.getBoolean("useDynamicColor", true),
+            fontFamily = fontFamily,
+            useDynamicColor = prefs.getBoolean("useDynamicColor", false),
             reducedMotion = prefs.getBoolean("reducedMotion", false),
             showLiveResourceMonitor = prefs.getBoolean("showLiveResourceMonitor", true),
             materialYouSplash = prefs.getBoolean("materialYouSplash", true)
@@ -116,6 +121,7 @@ class SettingsRepository(
             .putFloat("pieceGlideSpeed", s.pieceGlideSpeed)
             .putFloat("springMotionIntensity", s.springMotionIntensity)
             .putString("appThemeMode", s.appThemeMode.name)
+            .putString("fontFamily", s.fontFamily.name)
             .putBoolean("useDynamicColor", s.useDynamicColor)
             .putBoolean("reducedMotion", s.reducedMotion)
             .putBoolean("showLiveResourceMonitor", s.showLiveResourceMonitor)
