@@ -19,8 +19,9 @@ import com.rootlocalghost.rook.domain.model.PgnGame
 import com.rootlocalghost.rook.domain.pgn.PgnParser
 import com.rootlocalghost.rook.data.SavedGamesRepository
 import com.rootlocalghost.rook.data.SavedPgnReview
-import com.rootlocalghost.rook.engine.BoardTheme
+import com.rootlocalghost.rook.engine.AppFontFamily
 import com.rootlocalghost.rook.engine.AppThemeMode
+import com.rootlocalghost.rook.engine.BoardTheme
 import com.rootlocalghost.rook.engine.DeviceCapabilities
 import com.rootlocalghost.rook.engine.DeviceCapabilitiesProvider
 import com.rootlocalghost.rook.engine.EffectiveEngineLimits
@@ -874,6 +875,10 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setAppThemeMode(mode: AppThemeMode) {
         settingsRepo.update { it.copy(appThemeMode = mode) }
+    }
+
+    fun setFontFamily(fontFamily: AppFontFamily) {
+        settingsRepo.update { it.copy(fontFamily = fontFamily) }
     }
 
     fun setUseDynamicColor(enabled: Boolean) {

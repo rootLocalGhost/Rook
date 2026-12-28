@@ -6,9 +6,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,12 +33,13 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.DisplaySettings
 import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MotionPhotosOn
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +50,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,8 +60,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.rootlocalghost.rook.BuildConfig
 import com.rootlocalghost.rook.domain.chess.ChessRules
+import com.rootlocalghost.rook.engine.AppFontFamily
 import com.rootlocalghost.rook.engine.AppThemeMode
 import com.rootlocalghost.rook.engine.BoardTheme
 import com.rootlocalghost.rook.engine.DeviceCapabilities
@@ -63,6 +75,8 @@ import com.rootlocalghost.rook.engine.PieceTheme
 import com.rootlocalghost.rook.engine.StockfishAvailability
 import com.rootlocalghost.rook.engine.ThermalBatteryState
 import com.rootlocalghost.rook.ui.components.ChessBoard
+import com.rootlocalghost.rook.ui.theme.JetBrainsMonoFamily
+import com.rootlocalghost.rook.ui.theme.LocalRookColors
 import kotlin.math.roundToInt
 
 private enum class SettingsPage(
@@ -71,13 +85,18 @@ private enum class SettingsPage(
     val icon: ImageVector
 ) {
     HUB("Settings", "Choose a category", Icons.Rounded.DisplaySettings),
-    APPEARANCE("Appearance & Theme", "App colors, theme mode and live telemetry", Icons.Rounded.Brush),
+    APPEARANCE("Appearance & Theme", "Lime palette, fonts, modes and telemetry", Icons.Rounded.Brush),
     BOARD("Board & Pieces", "Board colors, piece style and live preview", Icons.Rounded.DisplaySettings),
     ANIMATIONS("Animations & Feel", "Board motion and navigation preferences", Icons.Rounded.MotionPhotosOn),
-    ENGINE("Engine & Performance", "Stockfish resource and review controls", Icons.Rounded.Tune)
+    ENGINE("Engine & Performance", "Stockfish resource and review controls", Icons.Rounded.Tune),
+    CHANGELOG("What's New", "Version ${BuildConfig.VERSION_NAME} release notes", Icons.Rounded.History)
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalAnimationApi::class,
+    ExperimentalMaterial3ExpressiveApi::class
+)
 @Composable
 fun SettingsScreen(
     settings: EngineSettings,
@@ -104,6 +123,7 @@ fun SettingsScreen(
     onSetPieceGlideSpeed: (Float) -> Unit,
     onSetSpringMotionIntensity: (Float) -> Unit,
     onSetAppThemeMode: (AppThemeMode) -> Unit,
+    onSetFontFamily: (AppFontFamily) -> Unit,
     onSetUseDynamicColor: (Boolean) -> Unit,
     onSetReducedMotion: (Boolean) -> Unit,
     onSetShowLiveResourceMonitor: (Boolean) -> Unit,
@@ -113,6 +133,8 @@ fun SettingsScreen(
     val binaryPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(onImportStockfishBinary) }
+    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
     Scaffold(
         topBar = {
@@ -133,6 +155,16 @@ fun SettingsScreen(
     ) { insets ->
         AnimatedContent(
             targetState = page,
+            transitionSpec = {
+                val forward = targetState != SettingsPage.HUB
+                val enterSlide = slideInHorizontally(spatialSpec) { width ->
+                    if (forward) width / 4 else -width / 4
+                } + fadeIn(effectsSpec)
+                val exitSlide = slideOutHorizontally(spatialSpec) { width ->
+                    if (forward) -width / 4 else width / 4
+                } + fadeOut(effectsSpec)
+                enterSlide togetherWith exitSlide
+            },
             modifier = Modifier.fillMaxSize().padding(insets),
             label = "settings-page"
         ) { target ->
@@ -141,7 +173,7 @@ fun SettingsScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (target == SettingsPage.HUB) {
                     SettingsPage.entries.filter { it != SettingsPage.HUB }.forEach { item ->
@@ -150,7 +182,7 @@ fun SettingsScreen(
                 } else {
                     when (target) {
                         SettingsPage.APPEARANCE -> AppearanceSettings(
-                            settings, onSetAppThemeMode, onSetUseDynamicColor,
+                            settings, onSetAppThemeMode, onSetFontFamily, onSetUseDynamicColor,
                             onSetMaterialYouSplash, onSetShowLiveResourceMonitor
                         )
                         SettingsPage.BOARD -> BoardSettings(
@@ -171,6 +203,7 @@ fun SettingsScreen(
                             },
                             onSetAutoThermalThrottle, onSetAutoBatteryThrottle
                         )
+                        SettingsPage.CHANGELOG -> ChangelogSettingsPage()
                         SettingsPage.HUB -> Unit
                     }
                 }
@@ -183,20 +216,36 @@ fun SettingsScreen(
 @Composable
 private fun SettingsDestination(page: SettingsPage, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
+    val rookColors = LocalRookColors.current
     Surface(
         color = cs.surfaceContainerLow,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Icon(page.icon, contentDescription = null, tint = cs.primary)
-            Column {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(rookColors.limeSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(page.icon, contentDescription = null, tint = rookColors.limeText)
+            }
+            Column(modifier = Modifier.weight(1f)) {
                 Text(page.title, style = MaterialTheme.typography.titleMedium)
-                Text(page.description, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                Text(
+                    page.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant
+                )
             }
         }
     }
@@ -206,6 +255,7 @@ private fun SettingsDestination(page: SettingsPage, onClick: () -> Unit) {
 private fun AppearanceSettings(
     settings: EngineSettings,
     onTheme: (AppThemeMode) -> Unit,
+    onFont: (AppFontFamily) -> Unit,
     onDynamic: (Boolean) -> Unit,
     onSplash: (Boolean) -> Unit,
     onMonitor: (Boolean) -> Unit
@@ -213,10 +263,33 @@ private fun AppearanceSettings(
     SettingsSection("App theme") {
         ChoiceChips(AppThemeMode.entries, settings.appThemeMode, AppThemeMode::label, onTheme)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            ToggleRow("Material You dynamic color", "Use colors from the system wallpaper", settings.useDynamicColor, onDynamic)
+            ToggleRow(
+                "Material You dynamic color",
+                "Use colors from your wallpaper instead of Rook! Lime",
+                settings.useDynamicColor,
+                onDynamic
+            )
         }
-        ToggleRow("Material You boot splash", "Use Material You styling for the in-app startup transition", settings.materialYouSplash, onSplash)
-        ToggleRow("Show Live Resource Monitor", "Keep CPU, GPU and RAM with sparklines visible on the analysis screen", settings.showLiveResourceMonitor, onMonitor)
+        ToggleRow(
+            "Startup splash transition",
+            "Show a brief branded fade when Rook! opens",
+            settings.materialYouSplash,
+            onSplash
+        )
+        ToggleRow(
+            "Show Live Resource Monitor",
+            "Keep CPU, GPU and RAM sparklines visible on the analysis screen",
+            settings.showLiveResourceMonitor,
+            onMonitor
+        )
+    }
+    SettingsSection("Typography") {
+        ChoiceChips(AppFontFamily.entries, settings.fontFamily, AppFontFamily::label, onFont)
+        Text(
+            settings.fontFamily.description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -296,23 +369,26 @@ private fun EngineSettingsPage(
     onThermal: (Boolean) -> Unit,
     onBattery: (Boolean) -> Unit
 ) {
+    val rookColors = LocalRookColors.current
     SettingsSection("Stockfish") {
         Text(
             if (availability?.isReadyToRun == true) "Stockfish is ready" else "Stockfish is unavailable",
-            color = if (availability?.isReadyToRun == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+            color = if (availability?.isReadyToRun == true) rookColors.success else MaterialTheme.colorScheme.error,
+            fontWeight = FontWeight.SemiBold
         )
-        if (availability?.isReadyToRun != true) {
-            FilledTonalButton(onClick = onImportBinary) {
-                Icon(Icons.Rounded.FolderOpen, contentDescription = null)
-                Text("Import engine binary", Modifier.padding(start = 8.dp))
-            }
+        FilledTonalButton(onClick = onImportBinary) {
+            Icon(Icons.Rounded.FolderOpen, contentDescription = null)
+            Text(
+                if (availability?.isReadyToRun == true) "Replace engine binary" else "Import engine binary",
+                Modifier.padding(start = 8.dp)
+            )
         }
     }
     SettingsSection("Performance profile") {
         ChoiceChips(PerformanceProfile.entries, settings.performanceProfile, PerformanceProfile::label, onProfile)
         Text(settings.performanceProfile.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val maxThreads = capabilities.safeMaxThreads.coerceAtLeast(1)
-        LabeledSlider("Threads", settings.threads.toFloat(), 1f..maxThreads.toFloat()) {
+        LabeledSlider("Threads · ${settings.threads}", settings.threads.toFloat(), 1f..maxThreads.toFloat()) {
             onThreads(it.roundToInt())
         }
         LabeledSlider("Hash size · ${settings.hashMb} MB", settings.hashMb.toFloat(), 16f..capabilities.safeMaxHashMb.coerceAtLeast(16).toFloat()) {
@@ -337,22 +413,56 @@ private fun EngineSettingsPage(
 }
 
 @Composable
+private fun ChangelogSettingsPage() {
+    val cs = MaterialTheme.colorScheme
+    val rookColors = LocalRookColors.current
+    SettingsSection("Installed version") {
+        Text(
+            text = "Rook! v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+            fontFamily = JetBrainsMonoFamily,
+            style = MaterialTheme.typography.labelLarge,
+            color = cs.onSurface
+        )
+    }
+    RookChangelog.releases.forEach { release ->
+        SettingsSection("v${release.version} · ${release.title}") {
+            Text(
+                text = release.date,
+                fontFamily = JetBrainsMonoFamily,
+                style = MaterialTheme.typography.labelSmall,
+                color = rookColors.limeText
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                release.items.forEach { item ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("•", color = rookColors.limeText, fontWeight = FontWeight.Bold)
+                        Text(item, style = MaterialTheme.typography.bodyMedium, color = cs.onSurface)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SettingsSection(title: String, content: @Composable () -> Unit) {
+    val rookColors = LocalRookColors.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = rookColors.limeText)
             content()
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> ChoiceChips(
     values: List<T>,
@@ -360,7 +470,7 @@ private fun <T> ChoiceChips(
     label: (T) -> String,
     onSelect: (T) -> Unit
 ) {
-    androidx.compose.foundation.layout.FlowRow(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
