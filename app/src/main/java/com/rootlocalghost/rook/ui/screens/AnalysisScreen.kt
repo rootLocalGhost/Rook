@@ -26,7 +26,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -996,17 +1000,45 @@ private fun PgnImportBottomSheet(
     onImportText: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     var pgnText by remember { mutableStateOf("") }
+    var fileReadError by remember { mutableStateOf<String?>(null) }
 
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            val content = runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            }.getOrNull()
-            if (!content.isNullOrBlank()) {
-                onImportText(content)
+            fileReadError = null
+            coroutineScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val maxBytes = 5 * 1024 * 1024
+                        context.contentResolver.openInputStream(uri)?.use { stream ->
+                            val buffer = ByteArray(8192)
+                            val out = java.io.ByteArrayOutputStream()
+                            var total = 0
+                            while (true) {
+                                val read = stream.read(buffer)
+                                if (read <= 0) break
+                                total += read
+                                if (total > maxBytes) {
+                                    throw IllegalArgumentException("PGN file exceeds the 5 MB limit.")
+                                }
+                                out.write(buffer, 0, read)
+                            }
+                            out.toString(Charsets.UTF_8.name())
+                        }
+                    }
+                }
+                result.onSuccess { content ->
+                    if (!content.isNullOrBlank()) {
+                        onImportText(content)
+                    } else {
+                        fileReadError = "The selected file is empty."
+                    }
+                }.onFailure { error ->
+                    fileReadError = error.message ?: "Could not read the selected file."
+                }
             }
         }
     }
@@ -1061,7 +1093,7 @@ private fun PgnImportBottomSheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            importError?.let {
+            (fileReadError ?: importError)?.let {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodySmall,
@@ -1108,29 +1140,36 @@ private fun GameSelectorBottomSheet(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
-            games.forEachIndexed { idx, game ->
-                val selected = idx == selectedIndex
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) cs.primaryContainer else cs.surfaceContainerLow)
-                        .clickable { onSelectGame(idx) }
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "${idx + 1}. ${game.headers.white} vs ${game.headers.black}",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = if (selected) cs.onPrimaryContainer else cs.onSurface
-                        )
-                        Text(
-                            text = "${game.headers.event} • ${game.headers.date} • ${game.headers.result}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant
-                        )
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height((games.size * 68).coerceAtMost(360).dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                itemsIndexed(games, key = { idx, game -> "${game.id}_$idx" }) { idx, game ->
+                    val selected = idx == selectedIndex
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (selected) cs.primaryContainer else cs.surfaceContainerLow)
+                            .clickable { onSelectGame(idx) }
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${idx + 1}. ${game.headers.white} vs ${game.headers.black}",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (selected) cs.onPrimaryContainer else cs.onSurface
+                            )
+                            Text(
+                                text = "${game.headers.event} • ${game.headers.date} • ${game.headers.result}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }

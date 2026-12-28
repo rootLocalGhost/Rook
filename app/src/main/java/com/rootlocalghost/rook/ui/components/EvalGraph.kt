@@ -1,5 +1,7 @@
 package com.rootlocalghost.rook.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,16 +12,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -27,8 +27,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.rootlocalghost.rook.domain.model.MoveNode
 import com.rootlocalghost.rook.ui.theme.LocalReducedMotion
+import com.rootlocalghost.rook.ui.theme.LocalRookColors
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EvalGraph(
     mainline: List<MoveNode>,
@@ -37,26 +39,38 @@ fun EvalGraph(
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
+    val rookColors = LocalRookColors.current
     val reducedMotion = LocalReducedMotion.current
     val motionScheme = MaterialTheme.motionScheme
     if (mainline.isEmpty()) return
 
-    val animatedScores = mainline.mapIndexed { index, node ->
-        val targetScore = node.eval?.let { eval ->
-            when {
-                eval.terminalOutcome != null || eval.mateIn != null ->
-                    eval.whiteAdvantageNormalized()
-                else -> (eval.centipawns ?: 0).coerceIn(-1000, 1000) / 1000f
-            }
-        } ?: 0f
-        key(node.id) {
-            animateFloatAsState(
-                targetValue = targetScore,
-                animationSpec = if (reducedMotion) snap() else motionScheme.defaultSpatialSpec(),
-                label = "evaluation-$index"
-            ).value
+    // Precompute normalized scores once per mainline change to avoid per-ply animations.
+    val scores = remember(mainline) {
+        FloatArray(mainline.size) { index ->
+            mainline[index].eval?.let { eval ->
+                when {
+                    eval.terminalOutcome != null || eval.mateIn != null ->
+                        eval.whiteAdvantageNormalized()
+                    else -> (eval.centipawns ?: 0).coerceIn(-1000, 1000) / 1000f
+                }
+            } ?: 0f
         }
     }
+
+    val selectedIndex = remember(mainline, currentNodeId) {
+        mainline.indexOfFirst { it.id == currentNodeId }.coerceAtLeast(0)
+    }
+    val selectedFractionTarget = if (mainline.size <= 1) {
+        0.5f
+    } else {
+        selectedIndex.toFloat() / mainline.lastIndex.toFloat()
+    }
+    // Single spring animation for the active playhead marker instead of one per ply.
+    val animatedSelectedFraction by animateFloatAsState(
+        targetValue = selectedFractionTarget,
+        animationSpec = if (reducedMotion) snap() else motionScheme.fastSpatialSpec(),
+        label = "eval-graph-playhead"
+    )
 
     fun selectAt(x: Float, width: Float) {
         val index = if (mainline.size <= 1 || width <= 1f) {
@@ -72,10 +86,10 @@ fun EvalGraph(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(72.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .height(76.dp)
+            .clip(RoundedCornerShape(16.dp))
             .background(cs.surfaceContainerLow)
-            .border(1.dp, cs.outlineVariant, RoundedCornerShape(12.dp))
+            .border(1.dp, cs.outlineVariant, RoundedCornerShape(16.dp))
     ) {
         Canvas(
             modifier = Modifier
@@ -100,7 +114,7 @@ fun EvalGraph(
             val stepX = if (mainline.size <= 1) 0f else size.width / mainline.lastIndex
             fun xAt(index: Int): Float =
                 if (mainline.size <= 1) size.width / 2f else index * stepX
-            fun yAt(index: Int): Float = midY - animatedScores[index] * verticalRange
+            fun yAt(index: Int): Float = midY - scores[index] * verticalRange
 
             drawLine(
                 color = cs.outlineVariant,
@@ -109,8 +123,11 @@ fun EvalGraph(
                 strokeWidth = 1.dp.toPx()
             )
 
-            val points = mainline.mapIndexedNotNull { index, node ->
-                if (node.eval == null) null else Offset(xAt(index), yAt(index))
+            val points = ArrayList<Offset>(mainline.size)
+            for (index in mainline.indices) {
+                if (mainline[index].eval != null) {
+                    points.add(Offset(xAt(index), yAt(index)))
+                }
             }
             if (points.isNotEmpty()) {
                 val linePath = Path().apply {
@@ -142,29 +159,28 @@ fun EvalGraph(
                     lineTo(points.last().x, midY)
                     close()
                 }
-                drawPath(fillPath, color = cs.primary.copy(alpha = 0.16f))
+                drawPath(fillPath, color = rookColors.limeAccent.copy(alpha = 0.22f))
                 drawPath(
                     path = linePath,
-                    color = cs.primary,
+                    color = rookColors.limeText,
                     style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
                 )
             }
 
+            val playheadX = animatedSelectedFraction * size.width
+            drawLine(
+                color = rookColors.limeText,
+                start = Offset(playheadX, 0f),
+                end = Offset(playheadX, size.height),
+                strokeWidth = 2.dp.toPx()
+            )
+
             mainline.forEachIndexed { index, node ->
                 val eval = node.eval ?: return@forEachIndexed
                 val point = Offset(xAt(index), yAt(index))
-                val isSelected = node.id == currentNodeId
-                if (isSelected) {
-                    drawLine(
-                        color = cs.primary,
-                        start = Offset(point.x, 0f),
-                        end = Offset(point.x, size.height),
-                        strokeWidth = 2.dp.toPx()
-                    )
-                }
-
+                val isSelected = index == selectedIndex
                 val markerColor = eval.classification?.let(MoveClassificationVisuals::color)
-                    ?: if (isSelected) cs.primary else null
+                    ?: if (isSelected) rookColors.limeText else null
                 if (markerColor != null) {
                     if (isSelected) {
                         drawCircle(
