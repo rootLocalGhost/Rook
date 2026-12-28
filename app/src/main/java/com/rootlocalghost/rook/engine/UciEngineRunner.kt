@@ -300,8 +300,9 @@ class UciEngineRunner(
         )
 
         try {
+            val safeFen = sanitizeFen(fen)
             sendLineRaw("setoption name MultiPV value ${multiPv.coerceIn(1, 3)}")
-            sendLineRaw("position fen $fen")
+            sendLineRaw("position fen $safeFen")
             sendLineRaw("go movetime ${moveTimeMs.coerceAtLeast(150)}")
 
             val completed = withTimeoutOrNull(moveTimeMs.toLong() + 3000L) {
@@ -460,6 +461,14 @@ class UciEngineRunner(
             readerJob?.cancel()
             readerJob = null
         }
+    }
+
+    private fun sanitizeFen(fen: String): String {
+        val trimmed = fen.trim()
+        if (trimmed.isEmpty() || trimmed.any { it == '\n' || it == '\r' || it == '\u0000' }) {
+            throw IllegalArgumentException("Invalid FEN string.")
+        }
+        return trimmed
     }
 
     private fun sendLineRaw(cmd: String) {

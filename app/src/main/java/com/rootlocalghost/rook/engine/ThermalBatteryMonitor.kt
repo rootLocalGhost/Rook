@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.PowerManager
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,7 +44,12 @@ class ThermalBatteryMonitor(private val context: Context) {
             addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
         }
         try {
-            val sticky = context.registerReceiver(batteryReceiver, filter)
+            val sticky = ContextCompat.registerReceiver(
+                context,
+                batteryReceiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
             refreshBatteryAndPowerSave(sticky)
         } catch (_: Exception) {
         }
