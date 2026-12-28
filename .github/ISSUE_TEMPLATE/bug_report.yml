@@ -1,0 +1,51 @@
+name: Bug report
+description: Report a crash, incorrect evaluation, or UI issue in Rook!
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Rook!
+        2. Import a PGN game
+        3. Tap ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Rook! version
+      placeholder: e.g. 1.1.0 (build 2)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: e.g. Pixel 8, Android 15 (arm64-v8a)
+    validations:
+      required: true
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme mode
+      options:
+        - System
+        - Light
+        - Dark
+        - Black
+        - Dynamic Color
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots (optional)
+      description: Paste any relevant logcat output or attach screenshots.
