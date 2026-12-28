@@ -4,18 +4,21 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,7 +38,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.rootlocalghost.rook.ui.RookViewModel
-import com.rootlocalghost.rook.engine.AppThemeMode
 import com.rootlocalghost.rook.ui.components.RookBrandMark
 import com.rootlocalghost.rook.ui.screens.AnalysisScreen
 import com.rootlocalghost.rook.ui.screens.SettingsScreen
@@ -43,6 +46,7 @@ import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
@@ -53,11 +57,8 @@ class MainActivity : ComponentActivity() {
             val effectiveLimits by viewModel.effectiveLimits.collectAsStateWithLifecycle()
 
             RookTheme(
-                darkTheme = when (settings.appThemeMode) {
-                    AppThemeMode.SYSTEM -> isSystemInDarkTheme()
-                    AppThemeMode.LIGHT -> false
-                    AppThemeMode.DARK -> true
-                },
+                themeMode = settings.appThemeMode,
+                fontFamily = settings.fontFamily,
                 dynamicColor = settings.useDynamicColor,
                 reducedMotionOverride = settings.reducedMotion
             ) {
@@ -145,6 +146,7 @@ class MainActivity : ComponentActivity() {
                                 onSetPieceGlideSpeed = viewModel::setPieceGlideSpeed,
                                 onSetSpringMotionIntensity = viewModel::setSpringMotionIntensity,
                                 onSetAppThemeMode = viewModel::setAppThemeMode,
+                                onSetFontFamily = viewModel::setFontFamily,
                                 onSetUseDynamicColor = viewModel::setUseDynamicColor,
                                 onSetReducedMotion = viewModel::setReducedMotion,
                                 onSetShowLiveResourceMonitor = viewModel::setShowLiveResourceMonitor,
@@ -163,6 +165,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StartupSplashOverlay(
     enabled: Boolean,
@@ -170,9 +173,16 @@ private fun StartupSplashOverlay(
     useDynamicColor: Boolean
 ) {
     var visible by rememberSaveable { mutableStateOf(enabled) }
+    var started by rememberSaveable { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (started || reducedMotion) 1f else 0.84f,
+        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "splash-logo-scale"
+    )
     LaunchedEffect(Unit) {
+        started = true
         if (visible) {
-            delay(if (reducedMotion) 0 else 220)
+            delay(if (reducedMotion) 0 else 280)
             visible = false
         }
     }
@@ -181,7 +191,7 @@ private fun StartupSplashOverlay(
         visible = visible,
         modifier = Modifier.fillMaxSize(),
         enter = fadeIn(tween(if (reducedMotion) 0 else 100)),
-        exit = fadeOut(tween(if (reducedMotion) 0 else 180))
+        exit = fadeOut(tween(if (reducedMotion) 0 else 200))
     ) {
         Box(
             modifier = Modifier
@@ -191,16 +201,20 @@ private fun StartupSplashOverlay(
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
             ) {
                 RookBrandMark(
                     useDynamicColor = useDynamicColor,
-                    modifier = Modifier.size(112.dp),
+                    modifier = Modifier.size(116.dp),
                     contentDescription = null
                 )
                 Text(
                     text = "Rook!",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }

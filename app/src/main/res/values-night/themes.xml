@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Rook" parent="android:Theme.Material.NoActionBar" />
+
+    <style name="Theme.Rook.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0D110A</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_rook_logo</item>
+        <item name="windowSplashScreenIconBackgroundColor">#C3FF38</item>
+        <item name="postSplashScreenTheme">@style/Theme.Rook</item>
+    </style>
+</resources>
