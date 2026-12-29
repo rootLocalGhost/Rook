@@ -14,7 +14,7 @@
 
 | Analysis | Move List | Settings |
 | :---: | :---: | :---: |
-| ![Analysis screen](assets/screenshots/analysis.png) | ![Move list screen](assets/screenshots/moves.png) | ![Settings screen](assets/screenshots/settings.png) |
+| ![Analysis screen](assets/screenshots/analysis.png) | ![Move list screen](assets/screenshots/moves.png) | ![Engine performance](assets/screenshots/engine_performance.png) |
 
 ---
 
