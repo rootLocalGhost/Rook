@@ -17,8 +17,13 @@ import com.rootlocalghost.rook.domain.model.MoveEval
 import com.rootlocalghost.rook.domain.model.MoveNode
 import com.rootlocalghost.rook.domain.model.PgnGame
 import com.rootlocalghost.rook.domain.pgn.PgnParser
+import com.rootlocalghost.rook.data.GameLibraryRepository
 import com.rootlocalghost.rook.data.SavedGamesRepository
+import com.rootlocalghost.rook.data.SavedLibraryEntry
 import com.rootlocalghost.rook.data.SavedPgnReview
+import com.rootlocalghost.rook.domain.model.MoveClassification
+import com.rootlocalghost.rook.domain.model.PieceColor
+import com.rootlocalghost.rook.engine.ReviewSpeedMode
 import com.rootlocalghost.rook.engine.AppFontFamily
 import com.rootlocalghost.rook.engine.AppThemeMode
 import com.rootlocalghost.rook.engine.BoardTheme
@@ -70,6 +75,19 @@ data class PvPreviewState(
 )
 
 @Immutable
+data class RetryDrillState(
+    val mistakeNodeIds: List<String> = emptyList(),
+    val currentIndex: Int = 0,
+    val sideFilter: PieceColor? = null,
+    val feedback: String? = null,
+    val solvedCurrent: Boolean = false,
+    val showBestArrow: Boolean = false
+) {
+    val total: Int get() = mistakeNodeIds.size
+    val isComplete: Boolean get() = currentIndex >= mistakeNodeIds.size
+}
+
+@Immutable
 data class AnalysisUiState(
     val games: ImmutableSnapshotList<PgnGame> = ImmutableSnapshotList.empty(),
     val selectedGameIndex: Int = 0,
@@ -83,7 +101,13 @@ data class AnalysisUiState(
     val batchProgress: BatchAnalysisProgress = BatchAnalysisProgress(),
     val stockfishAvailability: StockfishAvailability? = null,
     val gameAccuracies: ImmutableSnapshotList<GameAccuracy?> = ImmutableSnapshotList.empty(),
-    val reviewError: String? = null
+    val reviewError: String? = null,
+    val threatMoveUci: String? = null,
+    val isAutoPlaying: Boolean = false,
+    val isPlayingFollowUp: Boolean = false,
+    val retryDrill: RetryDrillState? = null,
+    val libraryEntries: ImmutableSnapshotList<SavedLibraryEntry> = ImmutableSnapshotList.empty(),
+    val badgeFilter: MoveClassification? = null
 ) {
     val activeGame: PgnGame? get() = games.getOrNull(selectedGameIndex)
     val displayedState: GameState
@@ -103,6 +127,7 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
     private val locator = app.binaryLocator
     private val engineRunner = app.engineRunner
     private val savedGamesRepository = SavedGamesRepository(application)
+    private val libraryRepository = GameLibraryRepository(application)
     private val thermalMonitor = app.thermalBatteryMonitor
 
     val deviceCapabilities: DeviceCapabilities = app.deviceCapabilities
@@ -148,10 +173,14 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
 
     private var liveAnalysisJob: Job? = null
     private var batchAnalysisJob: Job? = null
+    private var autoPlayJob: Job? = null
+    private var followUpJob: Job? = null
+    private var threatJob: Job? = null
     private var importedPgnText: String? = null
 
     init {
         refreshEngineAvailabilities()
+        loadLibrary()
         restoreSavedReview()
     }
 
@@ -241,10 +270,12 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
+            cancelTransientPlayback()
             cancelBatchAnalysis()
             batchAnalysisJob?.cancelAndJoin()
             val firstGame = parsed.first()
-            val startNode = firstGame.root.children.firstOrNull() ?: firstGame.root
+            // Always open newly loaded games at ply 0.
+            val startNode = firstGame.root
             importedPgnText = rawText
             _uiState.update {
                 it.copy(
@@ -255,6 +286,9 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
                     isImportingPgn = false,
                     importError = null,
                     pvPreview = null,
+                    threatMoveUci = null,
+                    retryDrill = null,
+                    badgeFilter = null,
                     gameAccuracies = ImmutableSnapshotList.copyOf(List(parsed.size) { null }),
                     reviewError = null,
                     batchProgress = BatchAnalysisProgress()
@@ -271,24 +305,36 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectGame(index: Int) {
         val game = _uiState.value.games.getOrNull(index) ?: return
+        cancelTransientPlayback()
         cancelBatchAnalysis()
-        val startNode = game.root.children.firstOrNull() ?: game.root
+        val startNode = game.root
         _uiState.update {
             it.copy(
                 selectedGameIndex = index,
                 currentNodeId = startNode.id,
                 currentNode = startNode,
-                pvPreview = null
+                pvPreview = null,
+                threatMoveUci = null,
+                retryDrill = null,
+                badgeFilter = null
             )
         }
         viewModelScope.launch(engineExceptionHandler) { persistCurrentReview() }
         triggerLiveAnalysisIfEnabled()
     }
 
-    fun selectNode(node: MoveNode) {
+    fun selectNode(node: MoveNode, fromAutoPlay: Boolean = false) {
+        if (!fromAutoPlay) cancelTransientPlayback()
         _uiState.update {
-            it.copy(currentNodeId = node.id, currentNode = node, pvPreview = null)
+            it.copy(
+                currentNodeId = node.id,
+                currentNode = node,
+                pvPreview = null,
+                threatMoveUci = null
+            )
         }
+        playNodeSound(node)
+        if (settings.value.showThreatArrow) refreshThreatArrow()
         triggerLiveAnalysisIfEnabled()
     }
 
@@ -349,6 +395,50 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
     fun playBoardMove(move: Move) {
         val snapshot = _uiState.value
         val game = snapshot.activeGame ?: return
+        val drill = snapshot.retryDrill
+        if (drill != null && !drill.isComplete) {
+            val mistakeNode = game.findNode(drill.mistakeNodeIds[drill.currentIndex])
+            val parent = mistakeNode?.parentId?.let(game::findNode) ?: game.root
+            val bestUci = parent.eval?.bestMoveUci
+            val playedOriginalMistake = mistakeNode?.move?.uci.equals(move.uci, ignoreCase = true)
+            val matchedBest = bestUci?.equals(move.uci, ignoreCase = true) == true
+            when {
+                matchedBest -> {
+                    ChessSoundEffects.play(ChessSound.MOVE, settings.value.soundEnabled)
+                    _uiState.update {
+                        it.copy(
+                            retryDrill = drill.copy(
+                                solvedCurrent = true,
+                                feedback = "Correct! You found the best move."
+                            )
+                        )
+                    }
+                }
+                playedOriginalMistake -> {
+                    ChessSoundEffects.play(ChessSound.CLICK, settings.value.soundEnabled)
+                    _uiState.update {
+                        it.copy(
+                            retryDrill = drill.copy(
+                                feedback = "That was the original mistake. Try another move."
+                            )
+                        )
+                    }
+                }
+                else -> {
+                    ChessSoundEffects.play(ChessSound.MOVE, settings.value.soundEnabled)
+                    _uiState.update {
+                        it.copy(
+                            retryDrill = drill.copy(
+                                solvedCurrent = true,
+                                feedback = "Good try! Tap Show Best to compare with the engine line."
+                            )
+                        )
+                    }
+                }
+            }
+            return
+        }
+
         val current = snapshot.currentNode ?: return
         val selectedGameIndex = snapshot.selectedGameIndex
 
@@ -541,12 +631,22 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 val initialLimits = effectiveLimits.value
-                val moveBudgetMs = initialLimits.batchMoveTimeMs
+                val speedMode = s.reviewSpeedMode
+                val moveBudgetMs = when (speedMode) {
+                    ReviewSpeedMode.FAST -> 180
+                    ReviewSpeedMode.BALANCED -> 400
+                    ReviewSpeedMode.FIXED_DEPTH -> initialLimits.batchMoveTimeMs
+                }
+                val fixedDepth = if (speedMode == ReviewSpeedMode.FIXED_DEPTH) s.reviewFixedDepth else null
+                // Use at least MultiPV 2 during review so Great and Tricky gap detection works.
+                val reviewMultiPv = s.multiPv.coerceAtLeast(2)
                 engineRunner.applyRuntimeOptions(s, initialLimits.threads, initialLimits.hashMb)
                 _uiState.update {
                     it.copy(batchProgress = it.batchProgress.copy(message = "Analyzing starting position..."))
                 }
-                var previousEval = evaluatePosition(game.root.stateAfter, moveBudgetMs)
+                var previousLines = evaluatePositionLines(game.root.stateAfter, moveBudgetMs, reviewMultiPv, fixedDepth)
+                var previousEval = previousLines.firstOrNull()?.eval ?: MoveEval()
+                var opponentBlunderedLast = false
                 updateNodeEval(selectedGameId, game.root.id, previousEval)
                 persistCurrentReview()
 
@@ -564,15 +664,24 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
 
-                    val currentEval = evaluatePosition(node.stateAfter, moveBudgetMs)
+                    val currentLines = evaluatePositionLines(node.stateAfter, moveBudgetMs, reviewMultiPv, fixedDepth)
+                    val currentEval = currentLines.firstOrNull()?.eval ?: continue
+                    val secondBestCp = previousLines.getOrNull(1)?.eval?.centipawns
                     val move = node.move ?: continue
                     val mover = node.stateAfter.sideToMove.opposite
+                    val isBook = com.rootlocalghost.rook.domain.chess.OpeningBook.isBookPosition(node.stateAfter.fen)
                     val classified = GameReviewAnalysis.classifyMove(
                         before = previousEval,
                         after = currentEval,
                         move = move,
                         mover = mover,
-                        isBookMove = game.headers.eco != null && node.ply <= 10
+                        isBookMove = isBook,
+                        secondBestCp = secondBestCp,
+                        opponentBlunderedLast = opponentBlunderedLast
+                    )
+                    opponentBlunderedLast = classified.classification in setOf(
+                        MoveClassification.MISTAKE,
+                        MoveClassification.BLUNDER
                     )
                     updateNodeEval(selectedGameId, node.id, classified)
                     val updatedGame = _uiState.value.games.firstOrNull { it.id == selectedGameId }
@@ -582,6 +691,7 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }
                     updateGameAccuracy(selectedGameId, accuracy)
+                    previousLines = currentLines
                     previousEval = currentEval
 
                     _uiState.update {
@@ -638,21 +748,39 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
         job.cancel()
     }
 
-    private suspend fun evaluatePosition(state: GameState, moveTimeMs: Int): MoveEval {
+    private suspend fun evaluatePositionLines(
+        state: GameState,
+        moveTimeMs: Int,
+        multiPv: Int,
+        fixedDepth: Int?
+    ): List<PvLine> {
         withContext(Dispatchers.Default) {
             GameReviewAnalysis.terminalEvaluation(state)
-        }?.let { return it }
+        }?.let { eval ->
+            return listOf(
+                PvLine(
+                    multiPvIndex = 1,
+                    depth = 0,
+                    selDepth = 0,
+                    nodes = 0L,
+                    nps = 0L,
+                    eval = eval
+                )
+            )
+        }
         val lines = engineRunner.analyzePosition(
             fen = withContext(Dispatchers.Default) { ChessRules.toFen(state) },
             gameState = state,
             moveTimeMs = moveTimeMs,
-            multiPv = 1
+            multiPv = multiPv,
+            fixedDepth = fixedDepth
         )
-        return lines.firstOrNull()?.eval
-            ?: throw IllegalStateException(
+        return lines.ifEmpty {
+            throw IllegalStateException(
                 engineRunner.state.value.statusDetail
                     ?: "Stockfish returned no evaluation for ${state.fen}."
             )
+        }
     }
 
     private suspend fun updateNodeEval(gameId: String, nodeId: String, eval: MoveEval) {
@@ -877,8 +1005,297 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
         settingsRepo.update { it.copy(appThemeMode = mode) }
     }
 
+    fun cycleThemeMode() {
+        val modes = AppThemeMode.entries
+        val next = modes[(modes.indexOf(settings.value.appThemeMode) + 1) % modes.size]
+        setAppThemeMode(next)
+    }
+
     fun setFontFamily(fontFamily: AppFontFamily) {
         settingsRepo.update { it.copy(fontFamily = fontFamily) }
+    }
+
+    fun setReviewSpeedMode(mode: ReviewSpeedMode) {
+        settingsRepo.update {
+            it.copy(
+                reviewSpeedMode = mode,
+                batchMoveTimeMs = if (mode.moveTimeMs > 0) mode.moveTimeMs else it.batchMoveTimeMs
+            )
+        }
+    }
+
+    fun setReviewFixedDepth(depth: Int) {
+        settingsRepo.update { it.copy(reviewFixedDepth = depth.coerceIn(10, 28)) }
+    }
+
+    fun setSoundEnabled(enabled: Boolean) {
+        settingsRepo.update { it.copy(soundEnabled = enabled) }
+        if (enabled) ChessSoundEffects.play(ChessSound.CLICK, enabled = true)
+    }
+
+    fun setInfiniteAnalysis(enabled: Boolean) {
+        settingsRepo.update { it.copy(infiniteAnalysis = enabled) }
+        triggerLiveAnalysisIfEnabled()
+    }
+
+    fun setBadgeFilter(classification: MoveClassification?) {
+        _uiState.update {
+            it.copy(badgeFilter = if (it.badgeFilter == classification) null else classification)
+        }
+    }
+
+    fun toggleThreatArrow() {
+        val next = !settings.value.showThreatArrow
+        settingsRepo.update { it.copy(showThreatArrow = next) }
+        if (next) {
+            refreshThreatArrow()
+        } else {
+            threatJob?.cancel()
+            _uiState.update { it.copy(threatMoveUci = null) }
+        }
+    }
+
+    fun retryEngineInit() {
+        viewModelScope.launch(engineExceptionHandler) {
+            refreshEngineAvailabilities()
+            engineRunner.shutdown()
+            triggerLiveAnalysisIfEnabled()
+        }
+    }
+
+    fun loadFen(fen: String) {
+        val clean = fen.trim()
+        if (clean.isEmpty()) return
+        val state = runCatching { ChessRules.fromFen(clean) }.getOrElse {
+            _uiState.update { it.copy(importError = "Invalid FEN string.") }
+            return
+        }
+        val syntheticPgn = """[Event "FEN Position"]
+[Site "Rook!"]
+[White "White"]
+[Black "Black"]
+[FEN "${state.fen}"]
+[SetUp "1"]
+[Result "*"]
+
+*"""
+        importPgnText(syntheticPgn)
+    }
+
+    fun toggleAutoPlay() {
+        if (_uiState.value.isAutoPlaying) {
+            autoPlayJob?.cancel()
+            _uiState.update { it.copy(isAutoPlaying = false) }
+            return
+        }
+        cancelTransientPlayback()
+        _uiState.update { it.copy(isAutoPlaying = true) }
+        autoPlayJob = viewModelScope.launch(engineExceptionHandler) {
+            try {
+                while (true) {
+                    delay(1200L)
+                    val next = _uiState.value.currentNode?.children?.firstOrNull() ?: break
+                    selectNode(next, fromAutoPlay = true)
+                }
+            } finally {
+                _uiState.update { it.copy(isAutoPlaying = false) }
+            }
+        }
+    }
+
+    fun showFollowUp() {
+        val node = _uiState.value.currentNode ?: return
+        val pvMoves = node.eval?.pvUciMoves?.takeIf { it.isNotEmpty() }
+            ?: engineRunner.state.value.pvLines.firstOrNull()?.uciMoves
+            ?: return
+        if (pvMoves.isEmpty()) return
+        cancelTransientPlayback()
+        _uiState.update { it.copy(isPlayingFollowUp = true) }
+        followUpJob = viewModelScope.launch(engineExceptionHandler) {
+            try {
+                var state = node.stateAfter
+                for (i in pvMoves.indices) {
+                    val move = ChessRules.parseUciMove(pvMoves[i], state) ?: break
+                    val san = ChessRules.toSan(move, state)
+                    state = ChessRules.applyMove(state, move)
+                    _uiState.update {
+                        it.copy(
+                            pvPreview = PvPreviewState(
+                                pvLineIndex = 1,
+                                moveIndex = i,
+                                san = san,
+                                state = state,
+                                lastMove = move
+                            )
+                        )
+                    }
+                    ChessSoundEffects.play(ChessSound.MOVE, settings.value.soundEnabled)
+                    delay(950L)
+                }
+            } finally {
+                _uiState.update { it.copy(isPlayingFollowUp = false) }
+            }
+        }
+    }
+
+    fun startRetryDrill(sideFilter: PieceColor? = null) {
+        val game = _uiState.value.activeGame ?: return
+        val targets = game.mainline().filter { node ->
+            val cls = node.eval?.classification
+            val isBad = cls in setOf(MoveClassification.MISTAKE, MoveClassification.MISS, MoveClassification.BLUNDER)
+            val mover = node.stateAfter.sideToMove.opposite
+            isBad && (sideFilter == null || mover == sideFilter)
+        }.map { it.id }
+        if (targets.isEmpty()) {
+            _uiState.update { it.copy(reviewError = "No mistakes, misses, or blunders found for this drill.") }
+            return
+        }
+        cancelTransientPlayback()
+        val drill = RetryDrillState(mistakeNodeIds = targets, currentIndex = 0, sideFilter = sideFilter)
+        _uiState.update { it.copy(retryDrill = drill) }
+        jumpToRetryNode(game, targets.first())
+    }
+
+    fun revealRetryBest() {
+        _uiState.update { state ->
+            state.copy(
+                retryDrill = state.retryDrill?.copy(
+                    showBestArrow = true,
+                    feedback = "Showing the best move arrow on the board."
+                )
+            )
+        }
+    }
+
+    fun nextRetryMistake() {
+        val game = _uiState.value.activeGame ?: return
+        val drill = _uiState.value.retryDrill ?: return
+        val nextIdx = drill.currentIndex + 1
+        if (nextIdx >= drill.mistakeNodeIds.size) {
+            _uiState.update {
+                it.copy(
+                    retryDrill = drill.copy(
+                        currentIndex = nextIdx,
+                        feedback = "Drill complete! Great work.",
+                        solvedCurrent = true
+                    )
+                )
+            }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                retryDrill = drill.copy(
+                    currentIndex = nextIdx,
+                    feedback = null,
+                    solvedCurrent = false,
+                    showBestArrow = false
+                )
+            )
+        }
+        jumpToRetryNode(game, drill.mistakeNodeIds[nextIdx])
+    }
+
+    fun exitRetryDrill() {
+        _uiState.update { it.copy(retryDrill = null) }
+    }
+
+    fun saveCurrentToLibrary() {
+        val game = _uiState.value.activeGame ?: return
+        val pgn = importedPgnText ?: return
+        viewModelScope.launch(engineExceptionHandler) {
+            val entries = libraryRepository.saveEntry(
+                title = "${game.headers.white} vs ${game.headers.black}",
+                result = game.headers.result,
+                date = game.headers.date,
+                pgnText = pgn
+            )
+            _uiState.update { it.copy(libraryEntries = ImmutableSnapshotList.copyOf(entries)) }
+        }
+    }
+
+    fun loadFromLibrary(entry: SavedLibraryEntry) {
+        importPgnText(entry.pgnText)
+    }
+
+    fun deleteFromLibrary(id: String) {
+        viewModelScope.launch(engineExceptionHandler) {
+            val entries = libraryRepository.deleteEntry(id)
+            _uiState.update { it.copy(libraryEntries = ImmutableSnapshotList.copyOf(entries)) }
+        }
+    }
+
+    private fun loadLibrary() {
+        viewModelScope.launch(engineExceptionHandler) {
+            val entries = libraryRepository.loadAll()
+            _uiState.update { it.copy(libraryEntries = ImmutableSnapshotList.copyOf(entries)) }
+        }
+    }
+
+    private fun jumpToRetryNode(game: PgnGame, mistakeNodeId: String) {
+        val mistakeNode = game.findNode(mistakeNodeId) ?: return
+        val parent = mistakeNode.parentId?.let(game::findNode) ?: game.root
+        val mover = parent.stateAfter.sideToMove
+        _uiState.update {
+            it.copy(
+                currentNodeId = parent.id,
+                currentNode = parent,
+                isFlipped = mover == PieceColor.BLACK,
+                pvPreview = null,
+                threatMoveUci = null
+            )
+        }
+    }
+
+    private fun refreshThreatArrow() {
+        val node = _uiState.value.currentNode ?: return
+        val state = node.stateAfter
+        if (state.isCheck || state.isCheckmate || state.isStalemate || state.isDraw) {
+            _uiState.update { it.copy(threatMoveUci = null) }
+            return
+        }
+        val parts = state.fen.split(' ').toMutableList()
+        if (parts.size < 4) return
+        parts[1] = if (parts[1] == "w") "b" else "w"
+        parts[3] = "-"
+        val flippedFen = parts.joinToString(" ")
+        val flippedState = runCatching { ChessRules.fromFen(flippedFen) }.getOrNull() ?: return
+        if (flippedState.isCheck) return
+
+        threatJob?.cancel()
+        threatJob = viewModelScope.launch(engineExceptionHandler) {
+            if (_uiState.value.batchProgress.isRunning) return@launch
+            if (!engineRunner.ensureStarted(settings.value)) return@launch
+            val lines = engineRunner.analyzePosition(
+                fen = flippedFen,
+                gameState = flippedState,
+                moveTimeMs = 200,
+                multiPv = 1
+            )
+            val threat = lines.firstOrNull()?.uciMoves?.firstOrNull()
+            if (_uiState.value.currentNodeId == node.id && settings.value.showThreatArrow) {
+                _uiState.update { it.copy(threatMoveUci = threat) }
+            }
+        }
+    }
+
+    private fun cancelTransientPlayback() {
+        autoPlayJob?.cancel()
+        followUpJob?.cancel()
+        threatJob?.cancel()
+        _uiState.update { it.copy(isAutoPlaying = false, isPlayingFollowUp = false) }
+    }
+
+    private fun playNodeSound(node: MoveNode) {
+        if (!settings.value.soundEnabled || node.move == null) return
+        val sound = when {
+            node.stateAfter.isCheckmate -> ChessSound.CHECKMATE
+            node.stateAfter.isCheck -> ChessSound.CHECK
+            node.san.startsWith("O-O") -> ChessSound.CASTLE
+            'x' in node.san -> ChessSound.CAPTURE
+            else -> ChessSound.MOVE
+        }
+        ChessSoundEffects.play(sound, enabled = true)
     }
 
     fun setUseDynamicColor(enabled: Boolean) {
@@ -901,5 +1318,8 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
         liveAnalysisJob?.cancel()
         batchAnalysisJob?.cancel()
+        autoPlayJob?.cancel()
+        followUpJob?.cancel()
+        threatJob?.cancel()
     }
 }
