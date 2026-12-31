@@ -72,8 +72,11 @@ import com.rootlocalghost.rook.engine.EffectiveEngineLimits
 import com.rootlocalghost.rook.engine.EngineSettings
 import com.rootlocalghost.rook.engine.PerformanceProfile
 import com.rootlocalghost.rook.engine.PieceTheme
+import com.rootlocalghost.rook.engine.ReviewSpeedMode
 import com.rootlocalghost.rook.engine.StockfishAvailability
 import com.rootlocalghost.rook.engine.ThermalBatteryState
+import com.rootlocalghost.rook.ui.ChessSound
+import com.rootlocalghost.rook.ui.ChessSoundEffects
 import com.rootlocalghost.rook.ui.components.ChessBoard
 import com.rootlocalghost.rook.ui.theme.JetBrainsMonoFamily
 import com.rootlocalghost.rook.ui.theme.LocalRookColors
@@ -124,6 +127,9 @@ fun SettingsScreen(
     onSetSpringMotionIntensity: (Float) -> Unit,
     onSetAppThemeMode: (AppThemeMode) -> Unit,
     onSetFontFamily: (AppFontFamily) -> Unit,
+    onSetReviewSpeedMode: (ReviewSpeedMode) -> Unit,
+    onSetReviewFixedDepth: (Int) -> Unit,
+    onSetSoundEnabled: (Boolean) -> Unit,
     onSetUseDynamicColor: (Boolean) -> Unit,
     onSetReducedMotion: (Boolean) -> Unit,
     onSetShowLiveResourceMonitor: (Boolean) -> Unit,
@@ -192,13 +198,15 @@ fun SettingsScreen(
                         SettingsPage.ANIMATIONS -> AnimationSettings(
                             settings, onSetReducedMotion, onSetPieceGlideAnimation,
                             onSetPieceGlideSpeed, onSetSpringMotionIntensity,
-                            onSetShowBoardCoordinates, onSetShowBestMoveArrows
+                            onSetShowBoardCoordinates, onSetShowBestMoveArrows,
+                            onSetSoundEnabled
                         )
                         SettingsPage.ENGINE -> EngineSettingsPage(
                             settings, deviceCapabilities, thermalBattery, effectiveLimits,
                             stockfishAvailability, onSelectProfile, onUpdateThreads,
                             onUpdateHash, onUpdateMultiPv, onUpdateLiveMoveTime,
-                            onUpdateBatchMoveTime, onImportBinary = {
+                            onUpdateBatchMoveTime, onSetReviewSpeedMode, onSetReviewFixedDepth,
+                            onImportBinary = {
                                 binaryPicker.launch(arrayOf("*/*"))
                             },
                             onSetAutoThermalThrottle, onSetAutoBatteryThrottle
@@ -338,7 +346,8 @@ private fun AnimationSettings(
     onGlideSpeed: (Float) -> Unit,
     onSpring: (Float) -> Unit,
     onCoordinates: (Boolean) -> Unit,
-    onArrows: (Boolean) -> Unit
+    onArrows: (Boolean) -> Unit,
+    onSoundEnabled: (Boolean) -> Unit
 ) {
     SettingsSection("Motion") {
         ToggleRow("Reduced motion", "Use minimal animation", settings.reducedMotion, onReducedMotion)
@@ -346,9 +355,13 @@ private fun AnimationSettings(
         LabeledSlider("Glide speed", settings.pieceGlideSpeed, 0.5f..1.5f) { onGlideSpeed(it) }
         LabeledSlider("Spring intensity", settings.springMotionIntensity, 0f..2f) { onSpring(it) }
     }
-    SettingsSection("Board aids") {
+    SettingsSection("Board aids & sound") {
         ToggleRow("Coordinate labels", "Show rank and file labels", settings.showBoardCoordinates, onCoordinates)
         ToggleRow("Best-move arrows", "Show the engine's top move on the board", settings.showBestMoveArrows, onArrows)
+        ToggleRow("Synthesized sound effects", "Play move, capture, castle, check, and mate sounds", settings.soundEnabled, onSoundEnabled)
+        FilledTonalButton(onClick = { ChessSoundEffects.play(ChessSound.CAPTURE, enabled = true) }) {
+            Text("Test sound")
+        }
     }
 }
 
@@ -365,6 +378,8 @@ private fun EngineSettingsPage(
     onMultiPv: (Int) -> Unit,
     onLiveTime: (Int) -> Unit,
     onBatchTime: (Int) -> Unit,
+    onReviewSpeedMode: (ReviewSpeedMode) -> Unit,
+    onReviewFixedDepth: (Int) -> Unit,
     onImportBinary: () -> Unit,
     onThermal: (Boolean) -> Unit,
     onBattery: (Boolean) -> Unit
@@ -376,12 +391,33 @@ private fun EngineSettingsPage(
             color = if (availability?.isReadyToRun == true) rookColors.success else MaterialTheme.colorScheme.error,
             fontWeight = FontWeight.SemiBold
         )
+        Text(
+            "Stockfish runs on CPU cores and RAM Hash (not GPU).",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         FilledTonalButton(onClick = onImportBinary) {
             Icon(Icons.Rounded.FolderOpen, contentDescription = null)
             Text(
                 if (availability?.isReadyToRun == true) "Replace engine binary" else "Import engine binary",
                 Modifier.padding(start = 8.dp)
             )
+        }
+    }
+    SettingsSection("Game review speed") {
+        ChoiceChips(ReviewSpeedMode.entries, settings.reviewSpeedMode, ReviewSpeedMode::label, onReviewSpeedMode)
+        Text(
+            settings.reviewSpeedMode.description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (settings.reviewSpeedMode == ReviewSpeedMode.FIXED_DEPTH) {
+            LabeledSlider(
+                "Review depth · ${settings.reviewFixedDepth}",
+                settings.reviewFixedDepth.toFloat(),
+                10f..28f,
+                steps = 17
+            ) { onReviewFixedDepth(it.roundToInt()) }
         }
     }
     SettingsSection("Performance profile") {

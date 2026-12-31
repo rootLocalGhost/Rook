@@ -116,7 +116,21 @@ class MainActivity : ComponentActivity() {
                                 onPreviewPvMove = viewModel::previewPvMove,
                                 onClearPvPreview = viewModel::clearPvPreview,
                                 onStartBatchAnalysis = viewModel::startBatchAnalysis,
-                                onCancelBatchAnalysis = viewModel::cancelBatchAnalysis
+                                onCancelBatchAnalysis = viewModel::cancelBatchAnalysis,
+                                onCycleThemeMode = viewModel::cycleThemeMode,
+                                onToggleThreatArrow = viewModel::toggleThreatArrow,
+                                onToggleAutoPlay = viewModel::toggleAutoPlay,
+                                onShowFollowUp = viewModel::showFollowUp,
+                                onLoadFen = viewModel::loadFen,
+                                onSaveToLibrary = viewModel::saveCurrentToLibrary,
+                                onLoadFromLibrary = viewModel::loadFromLibrary,
+                                onDeleteFromLibrary = viewModel::deleteFromLibrary,
+                                onStartRetryDrill = viewModel::startRetryDrill,
+                                onRevealRetryBest = viewModel::revealRetryBest,
+                                onNextRetryMistake = viewModel::nextRetryMistake,
+                                onExitRetryDrill = viewModel::exitRetryDrill,
+                                onSetBadgeFilter = viewModel::setBadgeFilter,
+                                onRetryEngineInit = viewModel::retryEngineInit
                             )
                         }
 
@@ -147,6 +161,9 @@ class MainActivity : ComponentActivity() {
                                 onSetSpringMotionIntensity = viewModel::setSpringMotionIntensity,
                                 onSetAppThemeMode = viewModel::setAppThemeMode,
                                 onSetFontFamily = viewModel::setFontFamily,
+                                onSetReviewSpeedMode = viewModel::setReviewSpeedMode,
+                                onSetReviewFixedDepth = viewModel::setReviewFixedDepth,
+                                onSetSoundEnabled = viewModel::setSoundEnabled,
                                 onSetUseDynamicColor = viewModel::setUseDynamicColor,
                                 onSetReducedMotion = viewModel::setReducedMotion,
                                 onSetShowLiveResourceMonitor = viewModel::setShowLiveResourceMonitor,

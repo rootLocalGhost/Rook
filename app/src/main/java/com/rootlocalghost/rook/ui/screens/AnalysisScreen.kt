@@ -37,12 +37,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.LastPage
 import androidx.compose.material.icons.automirrored.rounded.NavigateBefore
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
+import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.FirstPage
 import androidx.compose.material.icons.rounded.FlipCameraAndroid
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
@@ -102,11 +106,17 @@ import com.rootlocalghost.rook.engine.ResourceUsageSnapshot
 import com.rootlocalghost.rook.R
 import com.rootlocalghost.rook.ui.AnalysisUiState
 import com.rootlocalghost.rook.ui.PvPreviewState
+import com.rootlocalghost.rook.data.SavedLibraryEntry
+import com.rootlocalghost.rook.domain.chess.GameReviewAnalysis
+import com.rootlocalghost.rook.domain.model.MoveClassification
+import com.rootlocalghost.rook.domain.model.PieceColor
 import com.rootlocalghost.rook.ui.components.ChessBoard
 import com.rootlocalghost.rook.ui.components.EvalGraph
 import com.rootlocalghost.rook.ui.components.EvaluationBar
 import com.rootlocalghost.rook.ui.components.MoveListPanel
 import com.rootlocalghost.rook.ui.components.RookBrandMark
+import com.rootlocalghost.rook.ui.theme.LocalRookColors
+import com.rootlocalghost.rook.ui.theme.rookMonoStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -137,12 +147,30 @@ fun AnalysisScreen(
     onPreviewPvMove: (PvLine, Int) -> Unit,
     onClearPvPreview: () -> Unit,
     onStartBatchAnalysis: () -> Unit,
-    onCancelBatchAnalysis: () -> Unit
+    onCancelBatchAnalysis: () -> Unit,
+    onCycleThemeMode: () -> Unit = {},
+    onToggleThreatArrow: () -> Unit = {},
+    onToggleAutoPlay: () -> Unit = {},
+    onShowFollowUp: () -> Unit = {},
+    onLoadFen: (String) -> Unit = {},
+    onSaveToLibrary: () -> Unit = {},
+    onLoadFromLibrary: (SavedLibraryEntry) -> Unit = {},
+    onDeleteFromLibrary: (String) -> Unit = {},
+    onStartRetryDrill: (PieceColor?) -> Unit = {},
+    onRevealRetryBest: () -> Unit = {},
+    onNextRetryMistake: () -> Unit = {},
+    onExitRetryDrill: () -> Unit = {},
+    onSetBadgeFilter: (MoveClassification?) -> Unit = {},
+    onRetryEngineInit: () -> Unit = {}
 ) {
     val cs = MaterialTheme.colorScheme
+    val rookColors = LocalRookColors.current
     val engineStatus by engineStatusFlow.collectAsStateWithLifecycle()
+    val liveEngineState by engineStateFlow.collectAsStateWithLifecycle()
     var showImportSheet by remember { mutableStateOf(false) }
     var showGameSelectorSheet by remember { mutableStateOf(false) }
+    var showReportSheet by remember { mutableStateOf(false) }
+    var showLibrarySheet by remember { mutableStateOf(false) }
     var importWasStarted by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
 
@@ -205,50 +233,43 @@ fun AnalysisScreen(
                                 maxLines = 1
                             )
                             Text(
-                                text = "Stockfish NNUE",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = liveEngineState.engineName ?: "Stockfish NNUE",
+                                style = rookMonoStyle(MaterialTheme.typography.labelSmall.fontSize),
                                 color = cs.onSurfaceVariant,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 },
                 actions = {
+                    IconButton(onClick = onCycleThemeMode) {
+                        Icon(
+                            imageVector = Icons.Rounded.Contrast,
+                            contentDescription = "Switch theme mode (${settings.appThemeMode.label})",
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    IconButton(onClick = { showLibrarySheet = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bookmarks,
+                            contentDescription = "Library and FEN",
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                     IconButton(onClick = { showImportSheet = true }) {
                         Icon(
                             imageVector = Icons.Rounded.UploadFile,
                             contentDescription = "Import PGN",
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Settings"
+                            contentDescription = "Settings",
+                            modifier = Modifier.size(22.dp)
                         )
-                    }
-                    FilledTonalButton(
-                        onClick = onToggleLiveEngine,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        modifier = Modifier.semantics(mergeDescendants = true) {
-                            contentDescription = if (uiState.liveEngineEnabled) {
-                                "Live engine on. Turn off"
-                            } else {
-                                "Live engine off. Turn on"
-                            }
-                        }
-                    ) {
-                        Icon(
-                            imageVector = if (uiState.liveEngineEnabled) {
-                                Icons.Rounded.Stop
-                            } else {
-                                Icons.Rounded.PlayArrow
-                            },
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(if (uiState.liveEngineEnabled) "On" else "Off")
                     }
                 }
             )
@@ -271,8 +292,19 @@ fun AnalysisScreen(
                 engineStatus = engineStatus.first,
                 statusDetail = engineStatus.second,
                 effectiveLimits = effectiveLimits,
-                onOpenSettings = onOpenSettings
+                onOpenSettings = onOpenSettings,
+                onRetry = onRetryEngineInit
             )
+
+            // Retry Mistakes Drill banner
+            uiState.retryDrill?.let { drill ->
+                RetryDrillBanner(
+                    drill = drill,
+                    onRevealBest = onRevealRetryBest,
+                    onNext = onNextRetryMistake,
+                    onExit = onExitRetryDrill
+                )
+            }
 
             if (activeGame == null) {
                 EmptyGamePrompt(onImport = { showImportSheet = true })
@@ -287,10 +319,23 @@ fun AnalysisScreen(
                 }
             }
 
+            val inDrill = uiState.retryDrill != null && uiState.retryDrill.isComplete.not()
+            val drillShowBest = uiState.retryDrill?.showBestArrow == true
             val whitePlayer = playerName(activeGame.headers.white, "White")
             val blackPlayer = playerName(activeGame.headers.black, "Black")
-            val topPlayer = if (uiState.isFlipped) whitePlayer else blackPlayer
-            val bottomPlayer = if (uiState.isFlipped) blackPlayer else whitePlayer
+            val material = remember(uiState.displayedState) {
+                GameReviewAnalysis.materialSummary(uiState.displayedState)
+            }
+            val topIsWhite = uiState.isFlipped
+            val topPlayer = if (topIsWhite) whitePlayer else blackPlayer
+            val bottomPlayer = if (topIsWhite) blackPlayer else whitePlayer
+            val topElo = if (topIsWhite) activeGame.headers.whiteElo else activeGame.headers.blackElo
+            val bottomElo = if (topIsWhite) activeGame.headers.blackElo else activeGame.headers.whiteElo
+            val topAdv = if (topIsWhite) material.whiteAdvantage else -material.whiteAdvantage
+            val bottomAdv = -topAdv
+            val secondaryBestMoveUci = liveEngineState.pvLines.getOrNull(1)?.uciMoves?.firstOrNull()
+                .takeIf { uiState.pvPreview == null && !inDrill }
+            val gameReport = remember(activeMainline) { GameReviewAnalysis.buildReport(activeMainline) }
 
             // Chessboard + Evaluation Bar
             Row(
@@ -303,14 +348,14 @@ fun AnalysisScreen(
                     isFlipped = uiState.isFlipped,
                     engineStateFlow = engineStateFlow,
                     useLiveEval = useLiveEval,
-                    modifier = Modifier.height(320.dp)
+                    modifier = Modifier.height(336.dp)
                 )
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    horizontalAlignment = Alignment.Start
                 ) {
-                    PlayerNameLabel(topPlayer)
+                    PlayerNameLabel(name = topPlayer, elo = topElo, isWhite = topIsWhite, materialAdvantage = topAdv)
                     ChessBoard(
                         state = uiState.displayedState,
                         boardTheme = settings.boardTheme,
@@ -323,7 +368,10 @@ fun AnalysisScreen(
                         } else {
                             null
                         },
-                        bestMoveUci = bestMoveUci,
+                        bestMoveUci = if (inDrill && !drillShowBest) null else bestMoveUci,
+                        secondaryBestMoveUci = secondaryBestMoveUci,
+                        threatMoveUci = if (inDrill) null else uiState.threatMoveUci,
+                        suppressAnnotations = inDrill && !drillShowBest,
                         showCoordinates = settings.showBoardCoordinates,
                         showBestMoveArrow = settings.showBestMoveArrows,
                         animatePieceGlide = settings.pieceGlideAnimation,
@@ -332,7 +380,7 @@ fun AnalysisScreen(
                         onMovePlayed = onPlayBoardMove,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    PlayerNameLabel(bottomPlayer)
+                    PlayerNameLabel(name = bottomPlayer, elo = bottomElo, isWhite = !topIsWhite, materialAdvantage = bottomAdv)
                 }
             }
 
@@ -343,10 +391,67 @@ fun AnalysisScreen(
                 onNext = onNext,
                 onLast = onLast,
                 onFlipBoard = onFlipBoard,
+                isAutoPlaying = uiState.isAutoPlaying,
+                onToggleAutoPlay = onToggleAutoPlay,
+                showThreatArrow = settings.showThreatArrow,
+                onToggleThreatArrow = onToggleThreatArrow,
                 isAnalyzingGame = uiState.batchProgress.isRunning,
                 canAnalyzeGame = canAnalyzeGame,
-                onAnalyzeGame = onStartBatchAnalysis
+                onAnalyzeGame = onStartBatchAnalysis,
+                onCancelAnalyze = onCancelBatchAnalysis
             )
+
+            // Coach Banner with animated Show Follow-Up button
+            if (!inDrill) {
+                val canFollowUp = (currentEval?.pvUciMoves?.isNotEmpty() == true) ||
+                    (liveEngineState.pvLines.firstOrNull()?.uciMoves?.isNotEmpty() == true)
+                CoachBanner(
+                    message = GameReviewAnalysis.coachMessageFor(uiState.currentNode),
+                    canShowFollowUp = canFollowUp,
+                    isPlayingFollowUp = uiState.isPlayingFollowUp,
+                    onShowFollowUp = onShowFollowUp
+                )
+            }
+
+            // Key Moments quick-jump strip
+            if (!inDrill) {
+                KeyMomentsStrip(
+                    mainline = activeMainline,
+                    currentNodeId = uiState.currentNodeId,
+                    onSelectNode = onSelectNode
+                )
+            }
+
+            // Game Report shortcut + live engine toggle row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledTonalButton(
+                    onClick = onToggleLiveEngine,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Icon(
+                        imageVector = if (uiState.liveEngineEnabled) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (uiState.liveEngineEnabled) "Live Engine On" else "Live Engine Off", style = MaterialTheme.typography.labelSmall)
+                }
+
+                if (gameReport != null) {
+                    FilledTonalButton(
+                        onClick = { showReportSheet = true },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Icon(Icons.Rounded.Assessment, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Game Report", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
 
             // Principal Variation (PV) Best-Line Preview
             PvLinesPanel(
@@ -418,6 +523,32 @@ fun AnalysisScreen(
             onDismiss = { showGameSelectorSheet = false }
         )
     }
+
+    if (showReportSheet && activeGame != null) {
+        val report = remember(activeMainline) { GameReviewAnalysis.buildReport(activeMainline) }
+        if (report != null) {
+            GameReportSheet(
+                game = activeGame,
+                report = report,
+                onStartRetryDrill = onStartRetryDrill,
+                onFilterBadge = onSetBadgeFilter,
+                onDismiss = { showReportSheet = false }
+            )
+        }
+    }
+
+    if (showLibrarySheet) {
+        LibraryAndFenSheet(
+            entries = uiState.libraryEntries,
+            hasActiveGame = activeGame != null,
+            currentFen = uiState.currentNode?.stateAfter?.fen,
+            onSaveCurrent = onSaveToLibrary,
+            onLoadEntry = onLoadFromLibrary,
+            onDeleteEntry = onDeleteFromLibrary,
+            onLoadFen = onLoadFen,
+            onDismiss = { showLibrarySheet = false }
+        )
+    }
 }
 
 @Composable
@@ -425,7 +556,8 @@ private fun EngineAndThermalBanner(
     engineStatus: EngineStatus,
     statusDetail: String?,
     effectiveLimits: EffectiveEngineLimits,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onRetry: () -> Unit = {}
 ) {
     val cs = MaterialTheme.colorScheme
     val showEngineIssue = engineStatus in listOf(
@@ -465,6 +597,9 @@ private fun EngineAndThermalBanner(
                         color = cs.onErrorContainer
                     )
                 }
+            }
+            TextButton(onClick = onRetry, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                Text("Retry", color = cs.onErrorContainer, fontWeight = FontWeight.Bold)
             }
             Text(
                 text = "Setup",
@@ -560,19 +695,54 @@ private fun EmptyGamePrompt(onImport: () -> Unit) {
 }
 
 @Composable
-private fun PlayerNameLabel(name: String) {
-    Text(
-        text = name,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.Center,
+private fun PlayerNameLabel(
+    name: String,
+    elo: String? = null,
+    isWhite: Boolean = true,
+    materialAdvantage: Int = 0
+) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
-    )
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(
+                    if (isWhite) androidx.compose.ui.graphics.Color(0xFFFAFAF7)
+                    else androidx.compose.ui.graphics.Color(0xFF3E3B38)
+                )
+        )
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        elo?.takeIf { it.isNotBlank() && it != "?" }?.let {
+            Text(
+                text = "($it)",
+                style = rookMonoStyle(MaterialTheme.typography.labelSmall.fontSize),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+        if (materialAdvantage > 0) {
+            Text(
+                text = "+$materialAdvantage",
+                style = rookMonoStyle(MaterialTheme.typography.labelSmall.fontSize, FontWeight.Bold),
+                color = LocalRookColors.current.limeText,
+                maxLines = 1
+            )
+        }
+    }
 }
 
 private fun playerName(name: String?, fallback: String): String =
@@ -720,80 +890,85 @@ private fun NavigationControlBar(
     onNext: () -> Unit,
     onLast: () -> Unit,
     onFlipBoard: () -> Unit,
+    isAutoPlaying: Boolean = false,
+    onToggleAutoPlay: () -> Unit = {},
+    showThreatArrow: Boolean = false,
+    onToggleThreatArrow: () -> Unit = {},
     isAnalyzingGame: Boolean,
     canAnalyzeGame: Boolean,
-    onAnalyzeGame: () -> Unit
+    onAnalyzeGame: () -> Unit,
+    onCancelAnalyze: () -> Unit = {}
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val availableWidth = maxWidth
+    val rookColors = LocalRookColors.current
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                FilledTonalIconButton(onClick = onFirst) {
-                    Icon(Icons.Rounded.FirstPage, contentDescription = "First move")
-                }
-                FilledTonalIconButton(onClick = onPrev) {
-                    Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = "Previous move")
-                }
-                FilledTonalIconButton(onClick = onNext) {
-                    Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = "Next move")
-                }
-                FilledTonalIconButton(onClick = onLast) {
-                    Icon(Icons.AutoMirrored.Rounded.LastPage, contentDescription = "Last move")
-                }
-                FilledTonalIconButton(onClick = onFlipBoard) {
-                    Icon(
-                        Icons.Rounded.FlipCameraAndroid,
-                        contentDescription = "Flip board orientation"
-                    )
-                }
+            FilledTonalIconButton(onClick = onFirst) {
+                Icon(Icons.Rounded.FirstPage, contentDescription = "First move")
             }
-
-            if (!isAnalyzingGame) {
-                when {
-                    availableWidth >= 332.dp -> FilledTonalButton(
-                        onClick = onAnalyzeGame,
-                        enabled = canAnalyzeGame,
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                        modifier = Modifier
-                            .widthIn(max = (availableWidth - 240.dp).coerceAtLeast(48.dp))
-                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Text(
-                            "Analyze Game",
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    availableWidth >= 300.dp -> FilledTonalButton(
-                        onClick = onAnalyzeGame,
-                        enabled = canAnalyzeGame,
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                        modifier = Modifier
-                            .widthIn(max = (availableWidth - 240.dp).coerceAtLeast(48.dp))
-                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Text(
-                            "Analyze",
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    else -> FilledTonalIconButton(
-                        onClick = onAnalyzeGame,
-                        enabled = canAnalyzeGame,
-                        modifier = Modifier.semantics {
-                            contentDescription = "Analyze Game"
-                        }
-                    ) {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
-                    }
+            FilledTonalIconButton(onClick = onPrev) {
+                Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = "Previous move")
+            }
+            FilledTonalIconButton(onClick = onToggleAutoPlay) {
+                Icon(
+                    if (isAutoPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (isAutoPlaying) "Pause auto-play" else "Start auto-play"
+                )
+            }
+            FilledTonalIconButton(onClick = onNext) {
+                Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = "Next move")
+            }
+            FilledTonalIconButton(onClick = onLast) {
+                Icon(Icons.Rounded.LastPage, contentDescription = "Last move")
+            }
+            FilledTonalIconButton(onClick = onFlipBoard) {
+                Icon(
+                    Icons.Rounded.FlipCameraAndroid,
+                    contentDescription = "Flip board orientation"
+                )
+            }
+            FilledTonalIconButton(
+                onClick = onToggleThreatArrow,
+                modifier = Modifier.semantics {
+                    contentDescription = if (showThreatArrow) "Hide threat arrow" else "Show threat arrow"
                 }
+            ) {
+                Icon(
+                    Icons.Rounded.WarningAmber,
+                    contentDescription = null,
+                    tint = if (showThreatArrow) rookColors.danger else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        if (isAnalyzingGame) {
+            OutlinedButton(
+                onClick = onCancelAnalyze,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Stop Analysis")
+            }
+        } else {
+            Button(
+                onClick = onAnalyzeGame,
+                enabled = canAnalyzeGame,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = rookColors.limeAccent,
+                    contentColor = rookColors.onLime
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Analyze Game", fontWeight = FontWeight.Bold)
             }
         }
     }
