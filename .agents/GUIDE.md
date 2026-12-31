@@ -29,4 +29,5 @@ $env:ANDROID_HOME = "C:\Users\GHOST\AppData\Local\Android\Sdk"
 
 ## Change History
 
+- **2026-12-31 (v2.1.0):** Added Chess.com's December 2026 **Tricky Move (`!?`)** event log entry, replaced letter/symbol annotation badges with crisp Compose `Canvas` vector icons, converted `MoveListPanel` to two separate White/Black columns, restored `Google Sans Rounded` as the default font, fixed navigation lag while Stockfish runs (isolated `distinctUntilChanged` flows, `260 ms` PV sample, `280 ms` debounce, off-thread `buildReport()`), and cleared all compiler warnings.
 - **2026-12-29 (v2.0.0):** Aligned source folders to `com.rootlocalghost.rook`, updated `composeBom` (`2026.12.00`) and `activityCompose` (`1.13.1`), added `core-splashscreen`, bundled offline fonts, applied signature Lime theme with Light/Dark/Black modes, redesigned logo & animated hero SVG, added in-app changelog, fixed security issues (ELF check, FEN sanitization, `allowBackup=false`, receiver flag), optimized `EvalGraph` and PGN file import, and added full repo documentation & GitHub templates.

@@ -2,6 +2,24 @@
 
 All notable user-facing changes to **Rook!** are documented here. The app also shows these release notes inside **Settings → What's New**.
 
+## [2.1.0] - 2026-12-31
+
+### Added — Event Log: Tricky Move (Chess.com, December 2026)
+
+- Added the **Tricky Move** (`!?`) classification introduced by Chess.com in December 2026. A move receives the purple four-point spark badge when it is not the absolute top engine line (`cpLoss <= 45`) yet creates a sharp MultiPV gap (`pvGapCp >= 120`) that poses tough practical problems for the opponent.
+- Added crisp custom vector icons for all 11 move annotation badges (`Brilliant`, `Great`, `Best`, `Excellent`, `Good`, `Book`, `Tricky`, `Inaccuracy`, `Mistake`, `Miss`, `Blunder`) replacing plain letters and symbols.
+- Changed the Move List to a clean two-column White / Black layout with move numbers, zebra striping, and badge filter clearing.
+- Added desktop parity upgrades: Neo-Lime Light/Dark/Black OLED palette, redesigned 100×100 Neo pieces with warm graphite Black shading, FEN-aware Opening Book, Coach Banner with Follow-Up playback, Key Moments strip, Game Report sheet with Annotated PGN export, Retry Mistakes Drill, Library/FEN sheet, Auto-Play, multi-arrows, dashed red Threat arrow, round-dot Eval Graph with `[%clk]` bars, UCI `id name`, and synthesized sound effects.
+
+### Changed
+
+- Restored **Google Sans Rounded** as the default app font while keeping `Outfit + DM Sans`, `Jakarta + Inter`, and `System` selectable in Settings.
+
+### Fixed
+
+- Eliminated UI stutter while navigating the board with Stockfish running: isolated `engineStateFlow` reads into `distinctUntilChanged` leaf flows, increased live PV emit sample interval (`120 ms` → `260 ms`), debounced rapid live restarts (`120 ms` → `280 ms`), cached `materialSummary` by FEN, and moved `buildReport()` off the UI thread.
+- Cleared compiler warnings in `ChessSoundEffects.kt` (`runCatching`) and `SettingsScreen.kt` (`Slider(state = ...)`).
+
 ## [2.0.0] - 2026-12-29
 
 ### Added

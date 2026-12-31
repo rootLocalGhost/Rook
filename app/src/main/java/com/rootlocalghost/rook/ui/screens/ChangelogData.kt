@@ -13,6 +13,19 @@ data class ChangelogRelease(
 object RookChangelog {
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
+            version = "2.1.0",
+            date = "2026-12-31",
+            title = "Tricky Move, Icon Badges & Smooth Navigation",
+            items = listOf(
+                "Event Log (Dec 2026): Added Chess.com's new Tricky Move (!?) purple spark badge for sharp, practical moves (cpLoss <= 45 with MultiPV gap >= 120).",
+                "Replaced letter/text annotation marks with custom vector icons for all 11 move classifications.",
+                "Moved the Move List into two separate White and Black columns with aligned move numbers.",
+                "Restored Google Sans Rounded as the default app font.",
+                "Fixed UI lag when navigating with Stockfish active by isolating engine state updates, debouncing restarts, and offloading report math.",
+                "Cleared all Kotlin deprecation and unused-result compiler warnings."
+            )
+        ),
+        ChangelogRelease(
             version = "2.0.0",
             date = "2026-12-29",
             title = "Signature Lime & Expressive Polish",
