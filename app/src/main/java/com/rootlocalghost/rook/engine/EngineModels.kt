@@ -23,21 +23,19 @@ enum class PerformanceProfile(val label: String, val description: String) {
 }
 
 enum class BoardTheme(val label: String) {
-    SAGE_IVORY("Sage / Ivory"),
-    GREEN("Green"),
-    PURPLE("Purple"),
-    EIGHT_BIT("8-Bit"),
-    BUBBLEGUM("Bubblegum"),
-    RED("Red"),
-    PINK("Pink"),
-    BLUE("Blue")
+    ROOK_LIME("Rook Lime"),
+    MIDNIGHT_LIME("Midnight Lime"),
+    ROOK_SAGE("Rook Sage"),
+    CLASSIC_WOOD("Classic Wood"),
+    SLATE_BLUE("Slate Blue"),
+    WALNUT_FOREST("Walnut Forest")
 }
 
 enum class PieceTheme(val label: String) {
     NEO("Neo"),
-    NEO_ANGLE("Neo Angle"),
-    LIGHT("Light"),
-    ICY("Icy")
+    CLASSIC("Classic"),
+    SOLID("Solid"),
+    MINIMAL("Minimal")
 }
 
 enum class AppThemeMode(val label: String) {
@@ -48,9 +46,16 @@ enum class AppThemeMode(val label: String) {
 }
 
 enum class AppFontFamily(val label: String, val description: String) {
-    GOOGLE_SANS_ROUNDED("Google Sans Rounded", "Default rounded Rook! typeface"),
+    OUTFIT_DM_SANS("Outfit + DM Sans", "Signature desktop typography with JetBrains Mono"),
+    GOOGLE_SANS_ROUNDED("Google Sans Rounded", "Rounded Rook! typeface"),
     EDITORIAL("Jakarta + Inter", "Plus Jakarta Sans headings with Inter body"),
     SYSTEM("System", "Use your device system typeface")
+}
+
+enum class ReviewSpeedMode(val label: String, val description: String, val moveTimeMs: Int) {
+    FAST("Fast", "~180 ms per position", 180),
+    BALANCED("Balanced", "~400 ms per position (default)", 400),
+    FIXED_DEPTH("Fixed Depth", "Analyze every move to your chosen depth", 0)
 }
 
 enum class EngineStatus {
@@ -139,24 +144,29 @@ data class EngineSettings(
     val hashMb: Int = 64,
     val multiPv: Int = 2,
     val liveMoveTimeMs: Int = 1800,
-    val batchMoveTimeMs: Int = 450,
+    val batchMoveTimeMs: Int = 400,
+    val reviewSpeedMode: ReviewSpeedMode = ReviewSpeedMode.BALANCED,
+    val reviewFixedDepth: Int = 14,
     val customBinaryPath: String? = null,
     val autoThermalThrottle: Boolean = true,
     val autoBatteryThrottle: Boolean = true,
-    val boardTheme: BoardTheme = BoardTheme.SAGE_IVORY,
+    val boardTheme: BoardTheme = BoardTheme.ROOK_LIME,
     val pieceTheme: PieceTheme = PieceTheme.NEO,
     val matchBoardToMaterialTheme: Boolean = false,
     val showBoardCoordinates: Boolean = true,
     val showBestMoveArrows: Boolean = true,
+    val showThreatArrow: Boolean = false,
     val pieceGlideAnimation: Boolean = true,
     val pieceGlideSpeed: Float = 1f,
     val springMotionIntensity: Float = 1f,
     val appThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    val fontFamily: AppFontFamily = AppFontFamily.GOOGLE_SANS_ROUNDED,
+    val fontFamily: AppFontFamily = AppFontFamily.OUTFIT_DM_SANS,
     val useDynamicColor: Boolean = false,
     val reducedMotion: Boolean = false,
-    val showLiveResourceMonitor: Boolean = true,
-    val materialYouSplash: Boolean = true
+    val showLiveResourceMonitor: Boolean = false,
+    val materialYouSplash: Boolean = true,
+    val soundEnabled: Boolean = true,
+    val infiniteAnalysis: Boolean = false
 )
 
 @Immutable

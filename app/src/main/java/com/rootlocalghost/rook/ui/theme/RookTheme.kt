@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rootlocalghost.rook.R
@@ -49,117 +50,117 @@ data class RookExtendedColors(
 )
 
 private val RookLightExtendedColors = RookExtendedColors(
-    limeAccent = Color(0xFFB8F229),
-    limeHover = Color(0xFFA3E018),
-    limeText = Color(0xFF3B6300),
-    limeSoft = Color(0xFFE9F9C6),
-    onLime = Color(0xFF141F0D),
-    border = Color(0xFFD8E2CA),
+    limeAccent = Color(0xFF7CE300),
+    limeHover = Color(0xFF6CC900),
+    limeText = Color(0xFF346200),
+    limeSoft = Color(0xFFE5F7C9),
+    onLime = Color(0xFF141C0F),
+    border = Color(0xFFD3DEC7),
     success = Color(0xFF1E7E34),
     warning = Color(0xFFB45309),
     danger = Color(0xFFC62828)
 )
 
 private val RookDarkExtendedColors = RookExtendedColors(
-    limeAccent = Color(0xFFC3FF38),
-    limeHover = Color(0xFFD2FF66),
-    limeText = Color(0xFFC3FF38),
-    limeSoft = Color(0xFF253614),
-    onLime = Color(0xFF0D110A),
-    border = Color(0xFF2C3B22),
+    limeAccent = Color(0xFF88F20E),
+    limeHover = Color(0xFF9DF635),
+    limeText = Color(0xFF88F20E),
+    limeSoft = Color(0xFF233315),
+    onLime = Color(0xFF141C0F),
+    border = Color(0xFF353B32),
     success = Color(0xFF5CE07B),
     warning = Color(0xFFFBBF24),
     danger = Color(0xFFFF6B6B)
 )
 
 private val RookBlackExtendedColors = RookExtendedColors(
-    limeAccent = Color(0xFFC3FF38),
-    limeHover = Color(0xFFD2FF66),
-    limeText = Color(0xFFC3FF38),
-    limeSoft = Color(0xFF1A240E),
+    limeAccent = Color(0xFF8FF716),
+    limeHover = Color(0xFFA7FA46),
+    limeText = Color(0xFF8FF716),
+    limeSoft = Color(0xFF17240A),
     onLime = Color(0xFF000000),
-    border = Color(0xFF262626),
+    border = Color(0xFF242921),
     success = Color(0xFF5CE07B),
     warning = Color(0xFFFBBF24),
     danger = Color(0xFFFF6B6B)
 )
 
 private val RookLightColorScheme = lightColorScheme(
-    primary = Color(0xFFB8F229),
-    onPrimary = Color(0xFF141F0D),
-    primaryContainer = Color(0xFFE9F9C6),
-    onPrimaryContainer = Color(0xFF141F0D),
+    primary = Color(0xFF7CE300),
+    onPrimary = Color(0xFF141C0F),
+    primaryContainer = Color(0xFFE5F7C9),
+    onPrimaryContainer = Color(0xFF141C0F),
     secondary = Color(0xFF4A5A3E),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFEFF4E8),
-    onSecondaryContainer = Color(0xFF141F0D),
-    tertiary = Color(0xFF3B6300),
+    secondaryContainer = Color(0xFFEBF0E5),
+    onSecondaryContainer = Color(0xFF141C0F),
+    tertiary = Color(0xFF346200),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFDFF4B2),
-    onTertiaryContainer = Color(0xFF141F0D),
+    tertiaryContainer = Color(0xFFD9F2B2),
+    onTertiaryContainer = Color(0xFF141C0F),
     error = Color(0xFFC62828),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFE5E5),
     onErrorContainer = Color(0xFF410002),
-    background = Color(0xFFF7F9F4),
-    onBackground = Color(0xFF141F0D),
-    surface = Color(0xFFF7F9F4),
-    onSurface = Color(0xFF141F0D),
-    surfaceVariant = Color(0xFFEFF4E8),
+    background = Color(0xFFF4F7F0),
+    onBackground = Color(0xFF141C0F),
+    surface = Color(0xFFF4F7F0),
+    onSurface = Color(0xFF141C0F),
+    surfaceVariant = Color(0xFFEBF0E5),
     onSurfaceVariant = Color(0xFF4A5A3E),
     outline = Color(0xFF7B8C6B),
-    outlineVariant = Color(0xFFD8E2CA),
+    outlineVariant = Color(0xFFD3DEC7),
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFEFF4E8),
-    surfaceContainerHigh = Color(0xFFE7EFE0),
-    surfaceContainerHighest = Color(0xFFDFE8D5)
+    surfaceContainer = Color(0xFFEBF0E5),
+    surfaceContainerHigh = Color(0xFFE2E9DA),
+    surfaceContainerHighest = Color(0xFFD8E2CD)
 )
 
 private val RookDarkColorScheme = darkColorScheme(
-    primary = Color(0xFFC3FF38),
-    onPrimary = Color(0xFF0D110A),
-    primaryContainer = Color(0xFF253614),
-    onPrimaryContainer = Color(0xFFF1F6EA),
+    primary = Color(0xFF88F20E),
+    onPrimary = Color(0xFF141C0F),
+    primaryContainer = Color(0xFF233315),
+    onPrimaryContainer = Color(0xFFF1F5EE),
     secondary = Color(0xFF9DB08E),
-    onSecondary = Color(0xFF0D110A),
-    secondaryContainer = Color(0xFF1F2918),
-    onSecondaryContainer = Color(0xFFF1F6EA),
-    tertiary = Color(0xFFD2FF66),
-    onTertiary = Color(0xFF0D110A),
-    tertiaryContainer = Color(0xFF2C3B22),
-    onTertiaryContainer = Color(0xFFF1F6EA),
+    onSecondary = Color(0xFF141C0F),
+    secondaryContainer = Color(0xFF292D27),
+    onSecondaryContainer = Color(0xFFF1F5EE),
+    tertiary = Color(0xFF9DF635),
+    onTertiary = Color(0xFF141C0F),
+    tertiaryContainer = Color(0xFF2F3B27),
+    onTertiaryContainer = Color(0xFFF1F5EE),
     error = Color(0xFFFF6B6B),
     onError = Color(0xFF2B0000),
     errorContainer = Color(0xFF5A1A1A),
     onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF0D110A),
-    onBackground = Color(0xFFF1F6EA),
-    surface = Color(0xFF0D110A),
-    onSurface = Color(0xFFF1F6EA),
-    surfaceVariant = Color(0xFF1F2918),
+    background = Color(0xFF161816),
+    onBackground = Color(0xFFF1F5EE),
+    surface = Color(0xFF161816),
+    onSurface = Color(0xFFF1F5EE),
+    surfaceVariant = Color(0xFF292D27),
     onSurfaceVariant = Color(0xFF9DB08E),
-    outline = Color(0xFF5D704F),
-    outlineVariant = Color(0xFF2C3B22),
-    surfaceContainerLowest = Color(0xFF080B06),
-    surfaceContainerLow = Color(0xFF151C10),
-    surfaceContainer = Color(0xFF1F2918),
-    surfaceContainerHigh = Color(0xFF26331E),
-    surfaceContainerHighest = Color(0xFF2F3E26)
+    outline = Color(0xFF5D6659),
+    outlineVariant = Color(0xFF353B32),
+    surfaceContainerLowest = Color(0xFF111311),
+    surfaceContainerLow = Color(0xFF1E211D),
+    surfaceContainer = Color(0xFF242822),
+    surfaceContainerHigh = Color(0xFF292D27),
+    surfaceContainerHighest = Color(0xFF31362E)
 )
 
 private val RookBlackColorScheme = darkColorScheme(
-    primary = Color(0xFFC3FF38),
+    primary = Color(0xFF8FF716),
     onPrimary = Color(0xFF000000),
-    primaryContainer = Color(0xFF1A240E),
+    primaryContainer = Color(0xFF17240A),
     onPrimaryContainer = Color(0xFFF5F5F5),
     secondary = Color(0xFFA3A3A3),
     onSecondary = Color(0xFF000000),
-    secondaryContainer = Color(0xFF141414),
+    secondaryContainer = Color(0xFF141713),
     onSecondaryContainer = Color(0xFFF5F5F5),
-    tertiary = Color(0xFFD2FF66),
+    tertiary = Color(0xFFA7FA46),
     onTertiary = Color(0xFF000000),
-    tertiaryContainer = Color(0xFF262626),
+    tertiaryContainer = Color(0xFF242921),
     onTertiaryContainer = Color(0xFFF5F5F5),
     error = Color(0xFFFF6B6B),
     onError = Color(0xFF2B0000),
@@ -169,15 +170,15 @@ private val RookBlackColorScheme = darkColorScheme(
     onBackground = Color(0xFFF5F5F5),
     surface = Color(0xFF000000),
     onSurface = Color(0xFFF5F5F5),
-    surfaceVariant = Color(0xFF141414),
+    surfaceVariant = Color(0xFF141713),
     onSurfaceVariant = Color(0xFFA3A3A3),
-    outline = Color(0xFF525252),
-    outlineVariant = Color(0xFF262626),
+    outline = Color(0xFF4A5046),
+    outlineVariant = Color(0xFF242921),
     surfaceContainerLowest = Color(0xFF000000),
-    surfaceContainerLow = Color(0xFF0A0A0A),
-    surfaceContainer = Color(0xFF141414),
-    surfaceContainerHigh = Color(0xFF1C1C1C),
-    surfaceContainerHighest = Color(0xFF262626)
+    surfaceContainerLow = Color(0xFF0C0E0B),
+    surfaceContainer = Color(0xFF141713),
+    surfaceContainerHigh = Color(0xFF1B1F19),
+    surfaceContainerHighest = Color(0xFF242921)
 )
 
 // Material 3 Expressive corner scale (nested radii follow inner = outer - padding).
@@ -213,18 +214,35 @@ private fun variableFontFamily(resId: Int): FontFamily = FontFamily(
     )
 )
 
+val OutfitFamily: FontFamily = variableFontFamily(R.font.outfit)
+val DmSansFamily: FontFamily = variableFontFamily(R.font.dm_sans)
 val GoogleSansRoundedFamily: FontFamily = variableFontFamily(R.font.google_sans_rounded)
 val PlusJakartaSansFamily: FontFamily = variableFontFamily(R.font.plus_jakarta_sans)
 val InterFamily: FontFamily = variableFontFamily(R.font.inter)
 val JetBrainsMonoFamily: FontFamily = variableFontFamily(R.font.jetbrains_mono)
 
+/**
+ * Tabular monospace text style for evaluations, depths, clocks, accuracy, and SAN moves.
+ */
+fun rookMonoStyle(
+    fontSize: TextUnit,
+    fontWeight: FontWeight = FontWeight.SemiBold
+): TextStyle = TextStyle(
+    fontFamily = JetBrainsMonoFamily,
+    fontWeight = fontWeight,
+    fontSize = fontSize,
+    fontFeatureSettings = "tnum"
+)
+
 fun buildRookTypography(appFont: AppFontFamily): Typography {
     val headingFont = when (appFont) {
+        AppFontFamily.OUTFIT_DM_SANS -> OutfitFamily
         AppFontFamily.GOOGLE_SANS_ROUNDED -> GoogleSansRoundedFamily
         AppFontFamily.EDITORIAL -> PlusJakartaSansFamily
         AppFontFamily.SYSTEM -> FontFamily.Default
     }
     val bodyFont = when (appFont) {
+        AppFontFamily.OUTFIT_DM_SANS -> DmSansFamily
         AppFontFamily.GOOGLE_SANS_ROUNDED -> GoogleSansRoundedFamily
         AppFontFamily.EDITORIAL -> InterFamily
         AppFontFamily.SYSTEM -> FontFamily.Default
@@ -312,7 +330,7 @@ val LocalRookColors = staticCompositionLocalOf { RookLightExtendedColors }
 @Composable
 fun RookTheme(
     themeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    fontFamily: AppFontFamily = AppFontFamily.GOOGLE_SANS_ROUNDED,
+    fontFamily: AppFontFamily = AppFontFamily.OUTFIT_DM_SANS,
     dynamicColor: Boolean = false,
     reducedMotionOverride: Boolean = false,
     content: @Composable () -> Unit
@@ -344,8 +362,8 @@ fun RookTheme(
                     background = Color(0xFF000000),
                     surface = Color(0xFF000000),
                     surfaceContainerLowest = Color(0xFF000000),
-                    surfaceContainerLow = Color(0xFF0A0A0A),
-                    surfaceContainer = Color(0xFF141414)
+                    surfaceContainerLow = Color(0xFF0C0E0B),
+                    surfaceContainer = Color(0xFF141713)
                 )
             } else if (useDark) {
                 dynamicDarkColorScheme(context)
