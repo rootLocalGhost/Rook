@@ -235,7 +235,7 @@ fun AnalysisScreen(
                             )
                             val engineName by remember(engineStateFlow) {
                                 engineStateFlow.map { it.engineName }.distinctUntilChanged()
-                            }.collectAsStateWithLifecycle(initialValue = engineStateFlow.value.engineName)
+                            }.collectAsStateWithLifecycle(initialValue = null)
                             Text(
                                 text = engineName ?: "Stockfish NNUE",
                                 style = rookMonoStyle(MaterialTheme.typography.labelSmall.fontSize),

@@ -555,18 +555,20 @@ private fun LabeledSlider(
         SliderState(
             value = clamped,
             steps = steps,
-            valueRange = range
+            trackRange = range
         )
     }
     if (sliderState.value != clamped) {
         sliderState.value = clamped
     }
-    sliderState.onValueChange = { next ->
-        sliderState.value = next
-        onValue(next)
-    }
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
-        Slider(state = sliderState)
+        Slider(
+            state = sliderState,
+            onValueChange = { next ->
+                sliderState.value = next
+                onValue(next)
+            }
+        )
     }
 }
