@@ -925,7 +925,7 @@ private fun NavigationControlBar(
                 Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = "Next move")
             }
             FilledTonalIconButton(onClick = onLast) {
-                Icon(Icons.Rounded.LastPage, contentDescription = "Last move")
+                Icon(Icons.AutoMirrored.Rounded.LastPage, contentDescription = "Last move")
             }
             FilledTonalIconButton(onClick = onFlipBoard) {
                 Icon(
