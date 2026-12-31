@@ -8,9 +8,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -20,10 +24,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.rootlocalghost.rook.domain.model.MoveNode
 import com.rootlocalghost.rook.ui.theme.LocalReducedMotion
@@ -44,7 +52,6 @@ fun EvalGraph(
     val motionScheme = MaterialTheme.motionScheme
     if (mainline.isEmpty()) return
 
-    // Precompute normalized scores once per mainline change to avoid per-ply animations.
     val scores = remember(mainline) {
         FloatArray(mainline.size) { index ->
             mainline[index].eval?.let { eval ->
@@ -57,6 +64,10 @@ fun EvalGraph(
         }
     }
 
+    val maxClock = remember(mainline) {
+        mainline.mapNotNull { it.clockSeconds }.maxOrNull()?.coerceAtLeast(1)
+    }
+
     val selectedIndex = remember(mainline, currentNodeId) {
         mainline.indexOfFirst { it.id == currentNodeId }.coerceAtLeast(0)
     }
@@ -65,7 +76,6 @@ fun EvalGraph(
     } else {
         selectedIndex.toFloat() / mainline.lastIndex.toFloat()
     }
-    // Single spring animation for the active playhead marker instead of one per ply.
     val animatedSelectedFraction by animateFloatAsState(
         targetValue = selectedFractionTarget,
         animationSpec = if (reducedMotion) snap() else motionScheme.fastSpatialSpec(),
@@ -83,39 +93,38 @@ fun EvalGraph(
         onSelectNode(mainline[index])
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(76.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .height(82.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(cs.surfaceContainerLow)
-            .border(1.dp, cs.outlineVariant, RoundedCornerShape(16.dp))
+            .border(1.dp, cs.outlineVariant, RoundedCornerShape(14.dp))
+            .pointerInput(mainline) {
+                detectTapGestures { offset -> selectAt(offset.x, size.width.toFloat()) }
+            }
+            .pointerInput(mainline) {
+                detectDragGestures(
+                    onDragStart = { offset -> selectAt(offset.x, size.width.toFloat()) },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        selectAt(change.position.x, size.width.toFloat())
+                    }
+                )
+            }
     ) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(mainline) {
-                    detectTapGestures { offset -> selectAt(offset.x, size.width.toFloat()) }
-                }
-                .pointerInput(mainline) {
-                    detectDragGestures(
-                        onDragStart = { offset -> selectAt(offset.x, size.width.toFloat()) },
-                        onDrag = { change, _ ->
-                            change.consume()
-                            selectAt(change.position.x, size.width.toFloat())
-                        }
-                    )
-                }
-        ) {
-            if (size.width <= 1f || size.height <= 1f) return@Canvas
+        val density = LocalDensity.current
+        val widthPx = with(density) { maxWidth.toPx() }
+        val heightPx = with(density) { maxHeight.toPx() }
+        val midY = heightPx / 2f
+        val verticalRange = (midY - with(density) { 8.dp.toPx() }).coerceAtLeast(0f)
 
-            val midY = size.height / 2f
-            val verticalRange = (midY - 6.dp.toPx()).coerceAtLeast(0f)
-            val stepX = if (mainline.size <= 1) 0f else size.width / mainline.lastIndex
-            fun xAt(index: Int): Float =
-                if (mainline.size <= 1) size.width / 2f else index * stepX
-            fun yAt(index: Int): Float = midY - scores[index] * verticalRange
+        fun fractionAt(index: Int): Float =
+            if (mainline.size <= 1) 0.5f else index.toFloat() / mainline.lastIndex.toFloat()
+        fun yPxAt(index: Int): Float = midY - scores[index] * verticalRange
 
+        // 1. Edge-to-edge stretched curve, fill, midline, and optional clock bars
+        Canvas(modifier = Modifier.fillMaxSize()) {
             drawLine(
                 color = cs.outlineVariant,
                 start = Offset(0f, midY),
@@ -123,23 +132,36 @@ fun EvalGraph(
                 strokeWidth = 1.dp.toPx()
             )
 
+            // Optional clock bars from PGN [%clk] comments
+            if (maxClock != null && mainline.size > 1) {
+                val barW = (size.width / mainline.size).coerceAtLeast(1.5f)
+                val maxBarH = size.height * 0.16f
+                mainline.forEachIndexed { index, node ->
+                    val clk = node.clockSeconds ?: return@forEachIndexed
+                    val h = ((clk.toFloat() / maxClock.toFloat()) * maxBarH).coerceAtLeast(2f)
+                    val barColor = if (clk <= 30) Color(0xAAFF4D4F) else cs.onSurfaceVariant.copy(alpha = 0.22f)
+                    drawRect(
+                        color = barColor,
+                        topLeft = Offset(fractionAt(index) * size.width - barW / 2f, size.height - h),
+                        size = Size(barW * 0.8f, h)
+                    )
+                }
+            }
+
             val points = ArrayList<Offset>(mainline.size)
             for (index in mainline.indices) {
                 if (mainline[index].eval != null) {
-                    points.add(Offset(xAt(index), yAt(index)))
+                    points.add(Offset(fractionAt(index) * size.width, yPxAt(index)))
                 }
             }
             if (points.isNotEmpty()) {
                 val linePath = Path().apply {
                     moveTo(points.first().x, points.first().y)
                     for (index in 1 until points.size) {
-                        val previous = points[index - 1]
-                        val current = points[index]
-                        val midpoint = Offset(
-                            (previous.x + current.x) / 2f,
-                            (previous.y + current.y) / 2f
-                        )
-                        quadraticTo(previous.x, previous.y, midpoint.x, midpoint.y)
+                        val prev = points[index - 1]
+                        val curr = points[index]
+                        val mid = Offset((prev.x + curr.x) / 2f, (prev.y + curr.y) / 2f)
+                        quadraticTo(prev.x, prev.y, mid.x, mid.y)
                     }
                     lineTo(points.last().x, points.last().y)
                 }
@@ -147,13 +169,10 @@ fun EvalGraph(
                     moveTo(points.first().x, midY)
                     lineTo(points.first().x, points.first().y)
                     for (index in 1 until points.size) {
-                        val previous = points[index - 1]
-                        val current = points[index]
-                        val midpoint = Offset(
-                            (previous.x + current.x) / 2f,
-                            (previous.y + current.y) / 2f
-                        )
-                        quadraticTo(previous.x, previous.y, midpoint.x, midpoint.y)
+                        val prev = points[index - 1]
+                        val curr = points[index]
+                        val mid = Offset((prev.x + curr.x) / 2f, (prev.y + curr.y) / 2f)
+                        quadraticTo(prev.x, prev.y, mid.x, mid.y)
                     }
                     lineTo(points.last().x, points.last().y)
                     lineTo(points.last().x, midY)
@@ -167,6 +186,7 @@ fun EvalGraph(
                 )
             }
 
+            // Active scrubber vertical line
             val playheadX = animatedSelectedFraction * size.width
             drawLine(
                 color = rookColors.limeText,
@@ -174,36 +194,34 @@ fun EvalGraph(
                 end = Offset(playheadX, size.height),
                 strokeWidth = 2.dp.toPx()
             )
-
-            mainline.forEachIndexed { index, node ->
-                val eval = node.eval ?: return@forEachIndexed
-                val point = Offset(xAt(index), yAt(index))
-                val isSelected = index == selectedIndex
-                val markerColor = eval.classification?.let(MoveClassificationVisuals::color)
-                    ?: if (isSelected) rookColors.limeText else null
-                if (markerColor != null) {
-                    if (isSelected) {
-                        drawCircle(
-                            color = cs.surface,
-                            radius = 5.dp.toPx(),
-                            center = point
-                        )
-                    }
-                    drawCircle(
-                        color = markerColor,
-                        radius = if (isSelected) 4.dp.toPx() else 3.dp.toPx(),
-                        center = point
-                    )
-                    if (isSelected) {
-                        drawCircle(
-                            color = cs.onSurface,
-                            radius = 5.dp.toPx(),
-                            center = point,
-                            style = Stroke(width = 1.dp.toPx())
-                        )
-                    }
-                }
-            }
         }
+
+        // 2. Round Compose overlay dots (never stretched into ovals)
+        val dotPx = with(density) { 6.dp.toPx() }
+        mainline.forEachIndexed { index, node ->
+            val classification = node.eval?.classification ?: return@forEachIndexed
+            val dotX = fractionAt(index) * widthPx - dotPx / 2f
+            val dotY = yPxAt(index) - dotPx / 2f
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(dotX.roundToInt(), dotY.roundToInt()) }
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(MoveClassificationVisuals.color(classification))
+            )
+        }
+
+        // 3. Round active scrubber handle ring
+        val handlePx = with(density) { 12.dp.toPx() }
+        val handleX = animatedSelectedFraction * widthPx - handlePx / 2f
+        val handleY = yPxAt(selectedIndex) - handlePx / 2f
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(handleX.roundToInt(), handleY.roundToInt()) }
+                .size(12.dp)
+                .clip(CircleShape)
+                .background(cs.surface)
+                .border(2.5.dp, rookColors.limeText, CircleShape)
+        )
     }
 }

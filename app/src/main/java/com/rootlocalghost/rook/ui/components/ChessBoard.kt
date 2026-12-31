@@ -38,7 +38,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -98,61 +102,47 @@ fun rememberBoardPalette(
             )
         }
         when (theme) {
-            BoardTheme.SAGE_IVORY -> BoardPalette(
+            BoardTheme.ROOK_LIME -> BoardPalette(
+                lightSquare = Color(0xFFEDF7DE),
+                darkSquare = Color(0xFF6A9D36),
+                highlightLastMove = Color(0x99D8EF68),
+                highlightSelected = Color(0xAA88F20E),
+                bestMoveArrow = Color(0xCC7CE300)
+            )
+            BoardTheme.MIDNIGHT_LIME -> BoardPalette(
+                lightSquare = Color(0xFF2C3627),
+                darkSquare = Color(0xFF182115),
+                highlightLastMove = Color(0x6688F20E),
+                highlightSelected = Color(0x888FF716),
+                bestMoveArrow = Color(0xCC8FF716)
+            )
+            BoardTheme.ROOK_SAGE -> BoardPalette(
                 lightSquare = Color(0xFFF3F4E5),
                 darkSquare = Color(0xFF879B7A),
                 highlightLastMove = Color(0x88EBD760),
                 highlightSelected = cs.primary.copy(alpha = 0.45f),
-                bestMoveArrow = cs.secondary.copy(alpha = 0.82f)
+                bestMoveArrow = cs.primary.copy(alpha = 0.85f)
             )
-            BoardTheme.GREEN -> BoardPalette(
-                lightSquare = Color(0xFFEEEED2),
-                darkSquare = Color(0xFF769656),
-                highlightLastMove = Color(0x88F6F669),
-                highlightSelected = cs.primary.copy(alpha = 0.45f),
-                bestMoveArrow = cs.tertiary.copy(alpha = 0.82f)
-            )
-            BoardTheme.PURPLE -> BoardPalette(
-                lightSquare = Color(0xFFEFEFEF),
-                darkSquare = Color(0xFF8877B7),
-                highlightLastMove = Color(0x88F6D860),
-                highlightSelected = cs.primary.copy(alpha = 0.45f),
-                bestMoveArrow = cs.secondary.copy(alpha = 0.82f)
-            )
-            BoardTheme.EIGHT_BIT -> BoardPalette(
-                lightSquare = Color(0xFFF2E8CF),
-                darkSquare = Color(0xFF6A994E),
-                highlightLastMove = Color(0x88F6D860),
-                highlightSelected = cs.primary.copy(alpha = 0.45f),
-                bestMoveArrow = cs.tertiary.copy(alpha = 0.82f)
-            )
-            BoardTheme.BUBBLEGUM -> BoardPalette(
-                lightSquare = Color(0xFFFCE4EC),
-                darkSquare = Color(0xFFE57399),
-                highlightLastMove = Color(0x88F6D860),
-                highlightSelected = cs.primary.copy(alpha = 0.45f),
-                bestMoveArrow = cs.secondary.copy(alpha = 0.82f)
-            )
-            BoardTheme.RED -> BoardPalette(
+            BoardTheme.CLASSIC_WOOD -> BoardPalette(
                 lightSquare = Color(0xFFF0D9B5),
-                darkSquare = Color(0xFFBA5546),
+                darkSquare = Color(0xFFB58863),
                 highlightLastMove = Color(0x88F6D860),
                 highlightSelected = cs.primary.copy(alpha = 0.45f),
-                bestMoveArrow = cs.tertiary.copy(alpha = 0.82f)
+                bestMoveArrow = Color(0xCC7CE300)
             )
-            BoardTheme.PINK -> BoardPalette(
-                lightSquare = Color(0xFFF8EEF2),
-                darkSquare = Color(0xFFD86C9A),
-                highlightLastMove = Color(0x88F6D860),
-                highlightSelected = cs.primary.copy(alpha = 0.45f),
-                bestMoveArrow = cs.secondary.copy(alpha = 0.82f)
-            )
-            BoardTheme.BLUE -> BoardPalette(
+            BoardTheme.SLATE_BLUE -> BoardPalette(
                 lightSquare = Color(0xFFEAE9D2),
                 darkSquare = Color(0xFF4B7399),
                 highlightLastMove = Color(0x88F6D860),
                 highlightSelected = cs.primary.copy(alpha = 0.45f),
-                bestMoveArrow = cs.tertiary.copy(alpha = 0.82f)
+                bestMoveArrow = Color(0xCC7CE300)
+            )
+            BoardTheme.WALNUT_FOREST -> BoardPalette(
+                lightSquare = Color(0xFFE8DCC8),
+                darkSquare = Color(0xFF5B6D49),
+                highlightLastMove = Color(0x88D8EF68),
+                highlightSelected = cs.primary.copy(alpha = 0.45f),
+                bestMoveArrow = Color(0xCC88F20E)
             )
         }
     }
@@ -251,20 +241,20 @@ private fun GlidingPieceImage(
 private fun pieceTint(piece: Piece, theme: PieceTheme): ColorFilter? {
     val tint = when (theme) {
         PieceTheme.NEO -> return null
-        PieceTheme.NEO_ANGLE -> if (piece.color == PieceColor.WHITE) {
-            Color(0xFFF7F5F0)
+        PieceTheme.CLASSIC -> if (piece.color == PieceColor.WHITE) {
+            Color(0xFFF7F2E8)
         } else {
-            Color(0xFF333945)
+            Color(0xFF3E3A36)
         }
-        PieceTheme.LIGHT -> if (piece.color == PieceColor.WHITE) {
+        PieceTheme.SOLID -> if (piece.color == PieceColor.WHITE) {
             Color(0xFFFFFFFF)
         } else {
-            Color(0xFF515563)
+            Color(0xFF4A4E57)
         }
-        PieceTheme.ICY -> if (piece.color == PieceColor.WHITE) {
-            Color(0xFFD8F3FF)
+        PieceTheme.MINIMAL -> if (piece.color == PieceColor.WHITE) {
+            Color(0xFFEFF5E9)
         } else {
-            Color(0xFF294863)
+            Color(0xFF2D3827)
         }
     }
     return ColorFilter.tint(tint)
@@ -281,6 +271,9 @@ fun ChessBoard(
     lastMove: Move?,
     lastMoveClassification: MoveClassification?,
     bestMoveUci: String?,
+    secondaryBestMoveUci: String? = null,
+    threatMoveUci: String? = null,
+    suppressAnnotations: Boolean = false,
     showCoordinates: Boolean = true,
     showBestMoveArrow: Boolean = true,
     animatePieceGlide: Boolean = true,
@@ -304,19 +297,36 @@ fun ChessBoard(
     var pendingPromotionMoves by remember { mutableStateOf<List<Move>?>(null) }
 
     var draggingFrom by remember { mutableStateOf<Square?>(null) }
-    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    var dragPointerPos by remember { mutableStateOf(Offset.Zero) }
 
     val parsedBestMove by produceState<Move?>(initialValue = null, bestMoveUci, state) {
         value = withContext(Dispatchers.Default) {
             bestMoveUci?.let { ChessRules.parseUciMove(it, state) }
         }
     }
+    val parsedSecondaryMove by produceState<Move?>(initialValue = null, secondaryBestMoveUci, state) {
+        value = withContext(Dispatchers.Default) {
+            secondaryBestMoveUci?.let { ChessRules.parseUciMove(it, state) }
+        }
+    }
+    val parsedThreatMove by produceState<Move?>(initialValue = null, threatMoveUci) {
+        value = threatMoveUci?.let { uci ->
+            val from = uci.take(2).let(Square::fromAlgebraic)
+            val to = uci.drop(2).take(2).let(Square::fromAlgebraic)
+            if (from != null && to != null) Move(from, to) else null
+        }
+    }
     val bestMove = parsedBestMove
     var previousBoard by remember { mutableStateOf(state.board) }
-    val glidingPieces = remember(state.board) {
-        findGlidingPieces(previousBoard, state.board)
+    var previousFlipped by remember { mutableStateOf(isFlipped) }
+    val justFlipped = isFlipped != previousFlipped
+    val glidingPieces = remember(state.board, justFlipped) {
+        if (justFlipped) emptyList() else findGlidingPieces(previousBoard, state.board)
     }
-    SideEffect { previousBoard = state.board }
+    SideEffect {
+        previousBoard = state.board
+        previousFlipped = isFlipped
+    }
     var completedGlideKeys by remember(state.fen) { mutableStateOf(emptySet<String>()) }
     val activeGlidingPieces = glidingPieces.filter { glide ->
         "${state.fen}:${glide.from.index}:${glide.to.index}" !in completedGlideKeys
@@ -400,31 +410,29 @@ fun ChessBoard(
                             if (p != null && p.color == state.sideToMove) {
                                 draggingFrom = sq
                                 selectedSquare = sq
-                                dragOffset = Offset.Zero
+                                dragPointerPos = offset
                             }
                         },
-                        onDrag = { change, dragAmount ->
+                        onDrag = { change, _ ->
                             if (draggingFrom != null) {
                                 change.consume()
-                                dragOffset += dragAmount
+                                dragPointerPos = change.position
                             }
                         },
                         onDragEnd = {
                             val from = draggingFrom
                             if (from != null) {
-                                val startCenter = squareToTopLeftPx(from) + Offset(squarePx / 2f, squarePx / 2f)
-                                val dropPos = startCenter + dragOffset
-                                val targetSq = screenCoordsToSquare(dropPos)
+                                val targetSq = screenCoordsToSquare(dragPointerPos)
                                 if (targetSq != null && targetSq != from) {
                                     tryPlayTo(targetSq, from)
                                 }
                             }
                             draggingFrom = null
-                            dragOffset = Offset.Zero
+                            dragPointerPos = Offset.Zero
                         },
                         onDragCancel = {
                             draggingFrom = null
-                            dragOffset = Offset.Zero
+                            dragPointerPos = Offset.Zero
                         }
                     )
                 }
@@ -509,7 +517,7 @@ fun ChessBoard(
             )
         }
 
-        // 3. Pieces with spring-animated transitions
+        // 3. Pieces with spring-animated transitions (leave translucent ghost on drag origin)
         for (idx in 0 until 64) {
             val piece = state.board[idx] ?: continue
             val sq = Square(idx)
@@ -517,20 +525,44 @@ fun ChessBoard(
             val targetPos = squareToTopLeftPx(sq)
             val isDragged = draggingFrom == sq
 
-            val finalOffset = if (isDragged) targetPos + dragOffset else targetPos
             Image(
                 painter = painterResource(id = pieceDrawableRes(piece)),
                 contentDescription = "${piece.color.name.lowercase()} ${piece.type.name.lowercase()} on ${sq.algebraic}",
                 modifier = Modifier
                     .offset {
                         IntOffset(
-                            finalOffset.x.roundToInt(),
-                            finalOffset.y.roundToInt()
+                            targetPos.x.roundToInt(),
+                            targetPos.y.roundToInt()
                         )
                     }
                     .size(squareDp)
-                    .padding(2.dp),
+                    .padding(2.dp)
+                    .alpha(if (isDragged) 0.32f else 1f),
                 colorFilter = pieceTint(piece, pieceTheme)
+            )
+        }
+
+        // Lifted floating piece pixel-centered under the finger/pointer
+        val activeDragSquare = draggingFrom
+        val activeDragPiece = activeDragSquare?.let { state.pieceAt(it) }
+        if (activeDragSquare != null && activeDragPiece != null) {
+            Image(
+                painter = painterResource(id = pieceDrawableRes(activeDragPiece)),
+                contentDescription = null,
+                modifier = Modifier
+                    .offset {
+                        IntOffset(
+                            (dragPointerPos.x - squarePx / 2f).roundToInt(),
+                            (dragPointerPos.y - squarePx / 2f).roundToInt()
+                        )
+                    }
+                    .size(squareDp)
+                    .graphicsLayer {
+                        scaleX = 1.14f
+                        scaleY = 1.14f
+                    }
+                    .padding(1.dp),
+                colorFilter = pieceTint(activeDragPiece, pieceTheme)
             )
         }
 
@@ -553,70 +585,120 @@ fun ChessBoard(
             }
         }
 
-        // 4. Best move arrow overlay from engine PV
-        if (showBestMoveArrow && bestMove != null) {
+        // 4. Multi-arrow overlays (PV #1, PV #2, dual played-vs-best, and dashed red threat arrow)
+        if (!suppressAnnotations) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val start = squareToTopLeftPx(bestMove.from) + Offset(squarePx / 2f, squarePx / 2f)
-                val end = squareToTopLeftPx(bestMove.to) + Offset(squarePx / 2f, squarePx / 2f)
-                val headLen = squarePx * 0.34f
-                val dx = bestMove.to.file - bestMove.from.file
-                val dy = bestMove.to.rank - bestMove.from.rank
-                val isKnight = state.pieceAt(bestMove.from)?.type == PieceType.KNIGHT
-                val isKnightMove = isKnight &&
-                    ((abs(dx) == 1 && abs(dy) == 2) || (abs(dx) == 2 && abs(dy) == 1))
-                val bend = if (!isKnightMove) {
-                    start
-                } else if (abs(dx) == 1) {
-                    Offset(end.x, start.y)
-                } else {
-                    Offset(start.x, end.y)
-                }
-                val finalSegmentStart = if (isKnightMove) bend else start
-                val angle = atan2(
-                    (end.y - finalSegmentStart.y).toDouble(),
-                    (end.x - finalSegmentStart.x).toDouble()
-                )
-                val shortenEnd = Offset(
-                    end.x - (cos(angle) * headLen * 0.55f).toFloat(),
-                    end.y - (sin(angle) * headLen * 0.55f).toFloat()
-                )
+                fun drawBoardArrow(
+                    move: Move,
+                    color: Color,
+                    dashed: Boolean = false,
+                    widthFactor: Float = 0.14f
+                ) {
+                    val start = squareToTopLeftPx(move.from) + Offset(squarePx / 2f, squarePx / 2f)
+                    val end = squareToTopLeftPx(move.to) + Offset(squarePx / 2f, squarePx / 2f)
+                    val headLen = squarePx * 0.34f
+                    val dx = move.to.file - move.from.file
+                    val dy = move.to.rank - move.from.rank
+                    val isKnightMove = (abs(dx) == 1 && abs(dy) == 2) || (abs(dx) == 2 && abs(dy) == 1)
+                    val bend = if (!isKnightMove) {
+                        start
+                    } else if (abs(dx) == 2) {
+                        Offset(end.x, start.y)
+                    } else {
+                        Offset(start.x, end.y)
+                    }
+                    val finalSegmentStart = if (isKnightMove) bend else start
+                    val angle = atan2(
+                        (end.y - finalSegmentStart.y).toDouble(),
+                        (end.x - finalSegmentStart.x).toDouble()
+                    )
+                    val shortenEnd = Offset(
+                        end.x - (cos(angle) * headLen * 0.55f).toFloat(),
+                        end.y - (sin(angle) * headLen * 0.55f).toFloat()
+                    )
+                    val pathEffect = if (dashed) {
+                        PathEffect.dashPathEffect(floatArrayOf(squarePx * 0.18f, squarePx * 0.14f), 0f)
+                    } else null
 
-                if (isKnightMove) {
-                    drawLine(
-                        color = palette.bestMoveArrow,
-                        start = start,
-                        end = bend,
-                        strokeWidth = squarePx * 0.14f,
-                        cap = StrokeCap.Round
+                    val shaftPath = Path().apply {
+                        moveTo(start.x, start.y)
+                        if (isKnightMove) lineTo(bend.x, bend.y)
+                        lineTo(shortenEnd.x, shortenEnd.y)
+                    }
+                    drawPath(
+                        path = shaftPath,
+                        color = color,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = squarePx * widthFactor,
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round,
+                            pathEffect = pathEffect
+                        )
+                    )
+
+                    val p1 = Offset(
+                        (end.x - headLen * cos(angle - Math.PI / 6)).toFloat(),
+                        (end.y - headLen * sin(angle - Math.PI / 6)).toFloat()
+                    )
+                    val p2 = Offset(
+                        (end.x - headLen * cos(angle + Math.PI / 6)).toFloat(),
+                        (end.y - headLen * sin(angle + Math.PI / 6)).toFloat()
+                    )
+                    val arrowHead = Path().apply {
+                        moveTo(end.x, end.y)
+                        lineTo(p1.x, p1.y)
+                        lineTo(p2.x, p2.y)
+                        close()
+                    }
+                    drawPath(arrowHead, color = color)
+                }
+
+                // Dual played-move arrow on inaccuracies / mistakes / misses / blunders
+                val isErrorMove = lastMoveClassification in setOf(
+                    MoveClassification.INACCURACY,
+                    MoveClassification.MISTAKE,
+                    MoveClassification.MISS,
+                    MoveClassification.BLUNDER
+                )
+                if (isErrorMove && lastMove != null) {
+                    drawBoardArrow(
+                        move = lastMove,
+                        color = MoveClassificationVisuals.color(lastMoveClassification!!).copy(alpha = 0.65f),
+                        widthFactor = 0.11f
                     )
                 }
-                drawLine(
-                    color = palette.bestMoveArrow,
-                    start = finalSegmentStart,
-                    end = shortenEnd,
-                    strokeWidth = squarePx * 0.14f,
-                    cap = StrokeCap.Round
-                )
 
-                val p1 = Offset(
-                    (end.x - headLen * cos(angle - Math.PI / 6)).toFloat(),
-                    (end.y - headLen * sin(angle - Math.PI / 6)).toFloat()
-                )
-                val p2 = Offset(
-                    (end.x - headLen * cos(angle + Math.PI / 6)).toFloat(),
-                    (end.y - headLen * sin(angle + Math.PI / 6)).toFloat()
-                )
-                val arrowHead = Path().apply {
-                    moveTo(end.x, end.y)
-                    lineTo(p1.x, p1.y)
-                    lineTo(p2.x, p2.y)
-                    close()
+                // Secondary PV #2 arrow
+                if (showBestMoveArrow && parsedSecondaryMove != null && parsedSecondaryMove != bestMove) {
+                    drawBoardArrow(
+                        move = parsedSecondaryMove!!,
+                        color = Color(0x994B83E5),
+                        widthFactor = 0.10f
+                    )
                 }
-                drawPath(arrowHead, color = palette.bestMoveArrow)
+
+                // Primary PV #1 best-move arrow
+                if (showBestMoveArrow && bestMove != null) {
+                    drawBoardArrow(
+                        move = bestMove,
+                        color = palette.bestMoveArrow,
+                        widthFactor = 0.14f
+                    )
+                }
+
+                // Opponent threat arrow (dashed red)
+                if (parsedThreatMove != null) {
+                    drawBoardArrow(
+                        move = parsedThreatMove!!,
+                        color = Color(0xDDFF4D4F),
+                        dashed = true,
+                        widthFactor = 0.12f
+                    )
+                }
             }
         }
 
-        if (lastMove != null && lastMoveClassification != null) {
+        if (!suppressAnnotations && lastMove != null && lastMoveClassification != null) {
             val destinationCol = if (isFlipped) 7 - lastMove.to.file else lastMove.to.file
             val destinationRow = if (isFlipped) lastMove.to.rank else 7 - lastMove.to.rank
             val badgeSize = 22.dp
