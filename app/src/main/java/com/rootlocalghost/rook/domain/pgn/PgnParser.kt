@@ -1,7 +1,10 @@
 package com.rootlocalghost.rook.domain.pgn
 
 import com.rootlocalghost.rook.domain.chess.ChessRules
+import com.rootlocalghost.rook.domain.chess.OpeningBook
 import com.rootlocalghost.rook.domain.model.GameState
+import com.rootlocalghost.rook.domain.model.MoveClassification
+import com.rootlocalghost.rook.domain.model.MoveEval
 import com.rootlocalghost.rook.domain.model.MoveNode
 import com.rootlocalghost.rook.domain.model.PgnGame
 import com.rootlocalghost.rook.domain.model.PgnHeaders
@@ -108,6 +111,10 @@ object PgnParser {
         for (token in tokens) {
             when (token) {
                 is Token.Comment -> {
+                    val parsedClock = parseClockSeconds(token.text)
+                    if (current !== root && parsedClock != null) {
+                        current.clockSeconds = parsedClock
+                    }
                     if (current === root && current.children.isEmpty()) {
                         current.comment = listOfNotNull(current.comment, token.text).joinToString(" ").trim()
                     } else if (current.children.isNotEmpty() || current !== root) {
@@ -144,6 +151,7 @@ object PgnParser {
                     if (move != null) {
                         val nextState = ChessRules.applyMove(current.stateAfter, move)
                         val canonicalSan = ChessRules.toSan(move, current.stateAfter)
+                        val isBook = OpeningBook.isBookPosition(nextState.fen)
                         val node = MutableNode(
                             id = "${current.id}_${current.children.size}_${current.ply + 1}",
                             ply = current.ply + 1,
@@ -152,6 +160,8 @@ object PgnParser {
                             stateAfter = nextState,
                             comment = pendingComment,
                             nags = pendingNags.toMutableList(),
+                            eval = if (isBook) MoveEval(classification = MoveClassification.BOOK) else null,
+                            clockSeconds = pendingComment?.let(::parseClockSeconds),
                             parentId = current.id
                         )
                         pendingComment = null
@@ -274,6 +284,15 @@ object PgnParser {
         else -> code
     }
 
+    private fun parseClockSeconds(comment: String): Int? {
+        val match = Regex("""\[%clk\s+(\d+):(\d{1,2})(?::(\d{1,2}(?:\.\d+)?))?\]""").find(comment)
+            ?: return null
+        val g1 = match.groupValues[1].toIntOrNull() ?: return null
+        val g2 = match.groupValues[2].toIntOrNull() ?: return null
+        val g3 = match.groupValues[3].takeIf { it.isNotEmpty() }?.toDoubleOrNull()?.toInt()
+        return if (g3 != null) g1 * 3600 + g2 * 60 + g3 else g1 * 60 + g2
+    }
+
     private class MutableNode(
         val id: String,
         val ply: Int,
@@ -282,6 +301,8 @@ object PgnParser {
         val stateAfter: GameState,
         var comment: String? = null,
         val nags: MutableList<String> = mutableListOf(),
+        var eval: MoveEval? = null,
+        var clockSeconds: Int? = null,
         val parentId: String?,
         val children: MutableList<MutableNode> = mutableListOf()
     ) {
@@ -293,6 +314,8 @@ object PgnParser {
             stateAfter = stateAfter,
             comment = comment,
             nags = nags.toList(),
+            eval = eval,
+            clockSeconds = clockSeconds,
             parentId = parentId,
             children = children.map { it.toImmutable() }
         )

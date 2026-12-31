@@ -20,27 +20,31 @@ import com.rootlocalghost.rook.domain.model.MoveClassification
 
 object MoveClassificationVisuals {
     fun color(classification: MoveClassification): Color = when (classification) {
-        MoveClassification.BRILLIANT -> Color(0xFF00A6A6)
-        MoveClassification.GREAT -> Color(0xFF2878D0)
-        MoveClassification.BEST -> Color(0xFF2EAF53)
-        MoveClassification.EXCELLENT -> Color(0xFF8BC34A)
-        MoveClassification.GOOD -> Color(0xFF4F7D52)
-        MoveClassification.BOOK -> Color(0xFF9C6B3F)
-        MoveClassification.INACCURACY -> Color(0xFFE0AE24)
-        MoveClassification.MISTAKE -> Color(0xFFEF861F)
-        MoveClassification.BLUNDER -> Color(0xFFD64045)
+        MoveClassification.BRILLIANT -> Color(0xFF1BA8B0)
+        MoveClassification.GREAT -> Color(0xFF4B83E5)
+        MoveClassification.BEST -> Color(0xFF72B029)
+        MoveClassification.EXCELLENT -> Color(0xFF81B64C)
+        MoveClassification.GOOD -> Color(0xFF6B8E55)
+        MoveClassification.BOOK -> Color(0xFFA88865)
+        MoveClassification.TRICKY -> Color(0xFF8E44AD)
+        MoveClassification.INACCURACY -> Color(0xFFF0C15C)
+        MoveClassification.MISTAKE -> Color(0xFFE6912C)
+        MoveClassification.MISS -> Color(0xFFFF6B6B)
+        MoveClassification.BLUNDER -> Color(0xFFCA3431)
     }
 
     fun contentColor(classification: MoveClassification): Color = when (classification) {
+        MoveClassification.BRILLIANT,
         MoveClassification.GREAT,
         MoveClassification.GOOD,
         MoveClassification.BOOK,
+        MoveClassification.TRICKY,
         MoveClassification.BLUNDER -> Color.White
-        MoveClassification.BRILLIANT -> Color(0xFF062C30)
-        MoveClassification.BEST -> Color(0xFF0B2C14)
-        MoveClassification.EXCELLENT -> Color(0xFF20320A)
+        MoveClassification.BEST,
+        MoveClassification.EXCELLENT -> Color(0xFF0E2106)
         MoveClassification.INACCURACY,
-        MoveClassification.MISTAKE -> Color(0xFF352000)
+        MoveClassification.MISTAKE -> Color(0xFF2B1800)
+        MoveClassification.MISS -> Color(0xFF2B0000)
     }
 }
 

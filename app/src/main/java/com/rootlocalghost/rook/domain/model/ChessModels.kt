@@ -146,12 +146,14 @@ enum class MoveClassification(val symbol: String, val label: String) {
     BRILLIANT("!!", "Brilliant"),
     GREAT("!", "Great"),
     BEST("★", "Best"),
-    EXCELLENT("Ex", "Excellent"),
-    GOOD("Gd", "Good"),
+    EXCELLENT("✓", "Excellent"),
+    GOOD("●", "Good"),
+    BOOK("B", "Book"),
+    TRICKY("!?", "Tricky"),
     INACCURACY("?!", "Inaccuracy"),
     MISTAKE("?", "Mistake"),
-    BLUNDER("??", "Blunder"),
-    BOOK("B", "Book")
+    MISS("×", "Miss"),
+    BLUNDER("??", "Blunder")
 }
 
 enum class TerminalOutcome {
@@ -221,6 +223,7 @@ data class MoveNode(
     val comment: String? = null,
     val nags: List<String> = emptyList(),
     val eval: MoveEval? = null,
+    val clockSeconds: Int? = null,
     val parentId: String? = null,
     val children: List<MoveNode> = emptyList()
 )
