@@ -471,24 +471,42 @@ fun AnalysisScreen(
                 onOpenGameSelector = { showGameSelectorSheet = true }
             )
 
-            // Move List & Variations
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = cs.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Text(
-                        text = "Moves",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = cs.onSurface,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                    MoveListPanel(
-                        root = activeGame.root,
-                        currentNodeId = uiState.currentNodeId,
-                        onSelectNode = onSelectNode
-                    )
+            // Move List & Variations (two-column White / Black layout)
+            if (uiState.retryDrill == null || uiState.retryDrill.isComplete) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = cs.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Moves",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = cs.onSurface
+                            )
+                            uiState.badgeFilter?.let { filter ->
+                                TextButton(
+                                    onClick = { onSetBadgeFilter(null) },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                ) {
+                                    Text("Clear: ${filter.label}", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                        MoveListPanel(
+                            root = activeGame.root,
+                            currentNodeId = uiState.currentNodeId,
+                            onSelectNode = onSelectNode,
+                            badgeFilter = uiState.badgeFilter
+                        )
+                    }
                 }
             }
 

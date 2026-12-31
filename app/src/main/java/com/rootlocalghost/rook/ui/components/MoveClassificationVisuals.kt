@@ -1,22 +1,31 @@
 package com.rootlocalghost.rook.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.rootlocalghost.rook.domain.model.MoveClassification
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 object MoveClassificationVisuals {
     fun color(classification: MoveClassification): Color = when (classification) {
@@ -48,6 +57,9 @@ object MoveClassificationVisuals {
     }
 }
 
+/**
+ * Circular badge displaying a crisp vector icon for each move classification.
+ */
 @Composable
 fun MoveClassificationBadge(
     classification: MoveClassification,
@@ -55,23 +67,200 @@ fun MoveClassificationBadge(
     compact: Boolean = false
 ) {
     val backgroundColor = MoveClassificationVisuals.color(classification)
+    val iconColor = MoveClassificationVisuals.contentColor(classification)
+    val badgeSize = if (compact) 18.dp else 22.dp
+
     Box(
         modifier = modifier
+            .size(badgeSize)
             .clip(CircleShape)
             .background(backgroundColor)
             .semantics { contentDescription = classification.label },
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = classification.symbol,
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = if (compact) 10.sp else 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = MoveClassificationVisuals.contentColor(classification),
-            modifier = Modifier.padding(
-                horizontal = if (compact) 2.dp else 5.dp,
-                vertical = if (compact) 1.dp else 2.dp
-            )
-        )
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(if (compact) 3.dp else 4.dp)
+        ) {
+            when (classification) {
+                MoveClassification.BRILLIANT -> drawDoubleExclamation(iconColor)
+                MoveClassification.GREAT -> drawExclamation(iconColor, centerX = size.width * 0.5f)
+                MoveClassification.BEST -> drawStar(iconColor)
+                MoveClassification.EXCELLENT -> drawCheckmark(iconColor)
+                MoveClassification.GOOD -> drawGoodCircle(iconColor)
+                MoveClassification.BOOK -> drawOpenBook(iconColor)
+                MoveClassification.TRICKY -> drawTrickySpark(iconColor)
+                MoveClassification.INACCURACY -> drawQuestionExclamation(iconColor, flip = true)
+                MoveClassification.MISTAKE -> drawQuestionMark(iconColor, centerX = size.width * 0.5f)
+                MoveClassification.MISS -> drawCross(iconColor)
+                MoveClassification.BLUNDER -> drawDoubleQuestion(iconColor)
+            }
+        }
     }
+}
+
+private fun DrawScope.drawExclamation(color: Color, centerX: Float, barWidthFactor: Float = 0.22f) {
+    val strokeW = (size.width * barWidthFactor).coerceAtLeast(2f)
+    drawLine(
+        color = color,
+        start = Offset(centerX, size.height * 0.14f),
+        end = Offset(centerX, size.height * 0.62f),
+        strokeWidth = strokeW,
+        cap = StrokeCap.Round
+    )
+    drawCircle(
+        color = color,
+        radius = strokeW * 0.58f,
+        center = Offset(centerX, size.height * 0.84f)
+    )
+}
+
+private fun DrawScope.drawDoubleExclamation(color: Color) {
+    drawExclamation(color, centerX = size.width * 0.30f, barWidthFactor = 0.18f)
+    drawExclamation(color, centerX = size.width * 0.70f, barWidthFactor = 0.18f)
+}
+
+private fun DrawScope.drawStar(color: Color) {
+    val cx = size.width * 0.5f
+    val cy = size.height * 0.52f
+    val outerR = size.minDimension * 0.48f
+    val innerR = outerR * 0.44f
+    val path = Path()
+    for (i in 0 until 10) {
+        val angle = (-PI / 2.0) + (i * PI / 5.0)
+        val r = if (i % 2 == 0) outerR else innerR
+        val x = cx + (cos(angle) * r).toFloat()
+        val y = cy + (sin(angle) * r).toFloat()
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.close()
+    drawPath(path, color = color)
+}
+
+private fun DrawScope.drawCheckmark(color: Color) {
+    val strokeW = (size.minDimension * 0.20f).coerceAtLeast(2f)
+    val path = Path().apply {
+        moveTo(size.width * 0.16f, size.height * 0.54f)
+        lineTo(size.width * 0.41f, size.height * 0.78f)
+        lineTo(size.width * 0.86f, size.height * 0.24f)
+    }
+    drawPath(
+        path = path,
+        color = color,
+        style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    )
+}
+
+private fun DrawScope.drawGoodCircle(color: Color) {
+    drawCircle(
+        color = color,
+        radius = size.minDimension * 0.26f,
+        center = Offset(size.width * 0.5f, size.height * 0.5f)
+    )
+}
+
+private fun DrawScope.drawOpenBook(color: Color) {
+    val strokeW = (size.minDimension * 0.13f).coerceAtLeast(1.4f)
+    val path = Path().apply {
+        // Left page
+        moveTo(size.width * 0.5f, size.height * 0.30f)
+        quadraticTo(size.width * 0.28f, size.height * 0.18f, size.width * 0.10f, size.height * 0.26f)
+        lineTo(size.width * 0.10f, size.height * 0.76f)
+        quadraticTo(size.width * 0.28f, size.height * 0.68f, size.width * 0.5f, size.height * 0.82f)
+        // Right page
+        quadraticTo(size.width * 0.72f, size.height * 0.68f, size.width * 0.90f, size.height * 0.76f)
+        lineTo(size.width * 0.90f, size.height * 0.26f)
+        quadraticTo(size.width * 0.72f, size.height * 0.18f, size.width * 0.5f, size.height * 0.30f)
+        close()
+    }
+    drawPath(path, color = color, style = Stroke(width = strokeW, join = StrokeJoin.Round))
+    drawLine(
+        color = color,
+        start = Offset(size.width * 0.5f, size.height * 0.30f),
+        end = Offset(size.width * 0.5f, size.height * 0.82f),
+        strokeWidth = strokeW,
+        cap = StrokeCap.Round
+    )
+}
+
+/**
+ * Four-point diamond spark icon representing Chess.com's Tricky Move (!?).
+ */
+private fun DrawScope.drawTrickySpark(color: Color) {
+    val cx = size.width * 0.5f
+    val cy = size.height * 0.5f
+    val outer = size.minDimension * 0.48f
+    val inner = outer * 0.30f
+    val path = Path().apply {
+        moveTo(cx, cy - outer)
+        quadraticTo(cx + inner * 0.4f, cy - inner * 0.4f, cx + outer, cy)
+        quadraticTo(cx + inner * 0.4f, cy + inner * 0.4f, cx, cy + outer)
+        quadraticTo(cx - inner * 0.4f, cy + inner * 0.4f, cx - outer, cy)
+        quadraticTo(cx - inner * 0.4f, cy - inner * 0.4f, cx, cy - outer)
+        close()
+    }
+    drawPath(path, color = color)
+}
+
+private fun DrawScope.drawQuestionMark(color: Color, centerX: Float, scale: Float = 1f) {
+    val w = size.width * scale
+    val h = size.height * scale
+    val strokeW = (w * 0.18f).coerceAtLeast(1.6f)
+    val arcRect = Offset(centerX - w * 0.22f, size.height * 0.14f)
+    drawArc(
+        color = color,
+        startAngle = 195f,
+        sweepAngle = 215f,
+        useCenter = false,
+        topLeft = arcRect,
+        size = Size(w * 0.44f, h * 0.36f),
+        style = Stroke(width = strokeW, cap = StrokeCap.Round)
+    )
+    drawLine(
+        color = color,
+        start = Offset(centerX + w * 0.04f, size.height * 0.47f),
+        end = Offset(centerX, size.height * 0.64f),
+        strokeWidth = strokeW,
+        cap = StrokeCap.Round
+    )
+    drawCircle(
+        color = color,
+        radius = strokeW * 0.56f,
+        center = Offset(centerX, size.height * 0.84f)
+    )
+}
+
+private fun DrawScope.drawDoubleQuestion(color: Color) {
+    drawQuestionMark(color, centerX = size.width * 0.30f, scale = 0.72f)
+    drawQuestionMark(color, centerX = size.width * 0.70f, scale = 0.72f)
+}
+
+private fun DrawScope.drawQuestionExclamation(color: Color, flip: Boolean) {
+    if (flip) {
+        drawQuestionMark(color, centerX = size.width * 0.33f, scale = 0.72f)
+        drawExclamation(color, centerX = size.width * 0.76f, barWidthFactor = 0.16f)
+    } else {
+        drawExclamation(color, centerX = size.width * 0.24f, barWidthFactor = 0.16f)
+        drawQuestionMark(color, centerX = size.width * 0.67f, scale = 0.72f)
+    }
+}
+
+private fun DrawScope.drawCross(color: Color) {
+    val strokeW = (size.minDimension * 0.20f).coerceAtLeast(2f)
+    val pad = size.minDimension * 0.22f
+    drawLine(
+        color = color,
+        start = Offset(pad, pad),
+        end = Offset(size.width - pad, size.height - pad),
+        strokeWidth = strokeW,
+        cap = StrokeCap.Round
+    )
+    drawLine(
+        color = color,
+        start = Offset(size.width - pad, pad),
+        end = Offset(pad, size.height - pad),
+        strokeWidth = strokeW,
+        cap = StrokeCap.Round
+    )
 }

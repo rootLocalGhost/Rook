@@ -3,54 +3,66 @@ package com.rootlocalghost.rook.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.rootlocalghost.rook.domain.model.MoveClassification
 import com.rootlocalghost.rook.domain.model.MoveNode
+import com.rootlocalghost.rook.ui.theme.rookMonoStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private data class IndexedMoveTree(
-    val mainline: List<MoveNode>,
-    val nodesById: Map<String, MoveNode>,
-    val parentsById: Map<String, MoveNode>
+@Immutable
+private data class MovePairRow(
+    val moveNumber: Int,
+    val white: MoveNode?,
+    val black: MoveNode?
 )
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Displays game moves in two aligned side-by-side columns (White and Black).
+ */
 @Composable
 fun MoveListPanel(
     root: MoveNode,
     currentNodeId: String,
     onSelectNode: (MoveNode) -> Unit,
+    badgeFilter: MoveClassification? = null,
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
-    val indexedTree by produceState(
-        initialValue = IndexedMoveTree(emptyList(), emptyMap(), emptyMap()),
-        root
-    ) {
-        value = withContext(Dispatchers.Default) { indexMoveTree(root) }
+    val rows by produceState(initialValue = emptyList<MovePairRow>(), root, badgeFilter) {
+        value = withContext(Dispatchers.Default) {
+            buildMovePairs(root, badgeFilter)
+        }
     }
-    val mainline = indexedTree.mainline
 
-    if (mainline.isEmpty()) {
+    if (rows.isEmpty()) {
         Text(
-            text = "No moves yet. Play on the board or import a PGN.",
+            text = if (badgeFilter != null) {
+                "No moves match the ${badgeFilter.label} filter."
+            } else {
+                "No moves yet. Play on the board or import a PGN."
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = cs.onSurfaceVariant,
             modifier = modifier.padding(12.dp)
@@ -60,169 +72,135 @@ fun MoveListPanel(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+        // Column headers
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            mainline.forEach { node ->
-                val isWhiteMove = node.ply % 2 == 1
-                val moveNumber = (node.ply + 1) / 2
-                val isSelected = node.id == currentNodeId
-                val classification = node.eval?.classification
+            Text(
+                text = "#",
+                style = rookMonoStyle(MaterialTheme.typography.labelSmall.fontSize, FontWeight.SemiBold),
+                color = cs.onSurfaceVariant,
+                modifier = Modifier.width(30.dp)
+            )
+            Text(
+                text = "White",
+                style = MaterialTheme.typography.labelSmall,
+                color = cs.onSurfaceVariant,
+                modifier = Modifier.weight(1f).padding(horizontal = 6.dp)
+            )
+            Text(
+                text = "Black",
+                style = MaterialTheme.typography.labelSmall,
+                color = cs.onSurfaceVariant,
+                modifier = Modifier.weight(1f).padding(horizontal = 6.dp)
+            )
+        }
+        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
 
-                if (isWhiteMove) {
-                    Text(
-                        text = "$moveNumber.",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = cs.onSurfaceVariant,
-                        modifier = Modifier
-                            .align(Alignment.CenterVertically)
-                            .padding(start = 4.dp, end = 1.dp)
-                    )
-                }
-
-                val nagStr = node.nags.joinToString("")
-
+        rows.forEachIndexed { index, row ->
+            key(row.moveNumber) {
+                val stripeBg = if (index % 2 == 1) cs.surfaceContainer.copy(alpha = 0.45f) else cs.surfaceContainerLow
                 Row(
                     modifier = Modifier
+                        .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(
-                            if (isSelected) cs.primaryContainer
-                            else cs.surfaceContainerHigh
-                        )
-                        .clickable { onSelectNode(node) }
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        .background(stripeBg)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = node.san,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) cs.onPrimaryContainer else cs.onSurface
+                        text = "${row.moveNumber}.",
+                        style = rookMonoStyle(MaterialTheme.typography.labelSmall.fontSize, FontWeight.Medium),
+                        color = cs.onSurfaceVariant,
+                        modifier = Modifier.width(30.dp)
                     )
-                    if (classification != null) {
-                        MoveClassificationBadge(classification)
-                    }
-                    if (nagStr.isNotEmpty()) {
-                        Text(
-                            text = nagStr,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isSelected) cs.onPrimaryContainer else cs.tertiary
-                        )
-                    }
-                }
-
-                // Inline variation pills if this node has alternative branches
-                val parent = indexedTree.parentsById[node.id]
-                if (parent != null && parent.children.size > 1 && parent.children.first().id == node.id) {
-                    parent.children.drop(1).forEach { branchRoot ->
-                        VariationInlineRow(
-                            branchRoot = branchRoot,
-                            currentNodeId = currentNodeId,
-                            onSelectNode = onSelectNode
-                        )
-                    }
+                    MoveSideCell(
+                        node = row.white,
+                        isSelected = row.white?.id == currentNodeId,
+                        onSelectNode = onSelectNode,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    MoveSideCell(
+                        node = row.black,
+                        isSelected = row.black?.id == currentNodeId,
+                        onSelectNode = onSelectNode,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
-        }
-
-        // Show comment for the currently selected node if present
-        val selectedNode = indexedTree.nodesById[currentNodeId]
-        val comment = selectedNode?.comment?.takeIf { it.isNotBlank() }
-        if (comment != null) {
-            Text(
-                text = comment,
-                style = MaterialTheme.typography.bodySmall,
-                fontStyle = FontStyle.Italic,
-                color = cs.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(cs.surfaceContainerLow)
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-            )
         }
     }
 }
 
 @Composable
-private fun VariationInlineRow(
-    branchRoot: MoveNode,
-    currentNodeId: String,
-    onSelectNode: (MoveNode) -> Unit
+private fun MoveSideCell(
+    node: MoveNode?,
+    isSelected: Boolean,
+    onSelectNode: (MoveNode) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val cs = MaterialTheme.colorScheme
-    val line = mutableListOf<MoveNode>()
-    var cur: MoveNode? = branchRoot
-    while (cur != null && line.size < 8) {
-        line.add(cur)
-        cur = cur.children.firstOrNull()
+    if (node == null) {
+        Box(modifier = modifier.padding(vertical = 6.dp))
+        return
     }
-
+    val cs = MaterialTheme.colorScheme
+    val classification = node.eval?.classification
     Row(
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(cs.surfaceContainerLow)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .background(if (isSelected) cs.primaryContainer else cs.surfaceContainerLow.copy(alpha = 0f))
+            .clickable { onSelectNode(node) }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Text(
-            text = "(",
-            style = MaterialTheme.typography.labelSmall,
-            color = cs.onSurfaceVariant
-        )
-        line.forEachIndexed { idx, node ->
-            val moveNum = (node.ply + 1) / 2
-            val prefix = when {
-                node.ply % 2 == 1 -> "$moveNum."
-                idx == 0 -> "$moveNum..."
-                else -> ""
-            }
-            val selected = node.id == currentNodeId
-            Text(
-                text = "$prefix${node.san}",
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                color = if (selected) cs.primary else cs.onSurfaceVariant,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .clickable { onSelectNode(node) }
-                    .padding(horizontal = 2.dp)
+        if (classification != null) {
+            MoveClassificationBadge(
+                classification = classification,
+                compact = true
             )
         }
         Text(
-            text = ")",
-            style = MaterialTheme.typography.labelSmall,
-            color = cs.onSurfaceVariant
+            text = node.san,
+            style = rookMonoStyle(
+                fontSize = MaterialTheme.typography.bodySmall.fontSize,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+            ),
+            color = if (isSelected) cs.onPrimaryContainer else cs.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
         )
     }
 }
 
-private fun indexMoveTree(root: MoveNode): IndexedMoveTree {
-    val nodesById = HashMap<String, MoveNode>()
-    val parentsById = HashMap<String, MoveNode>()
-    val pending = ArrayDeque<MoveNode>()
-    pending.addLast(root)
-    while (pending.isNotEmpty()) {
-        val node = pending.removeLast()
-        nodesById[node.id] = node
-        node.children.forEach { child ->
-            parentsById[child.id] = node
-            pending.addLast(child)
+private fun buildMovePairs(root: MoveNode, badgeFilter: MoveClassification?): List<MovePairRow> {
+    val mainline = mutableListOf<MoveNode>()
+    var current: MoveNode? = root.children.firstOrNull()
+    while (current != null) {
+        mainline.add(current)
+        current = current.children.firstOrNull()
+    }
+    if (mainline.isEmpty()) return emptyList()
+
+    val grouped = linkedMapOf<Int, Pair<MoveNode?, MoveNode?>>()
+    for (node in mainline) {
+        if (badgeFilter != null && node.eval?.classification != badgeFilter) continue
+        val moveNumber = (node.ply + 1) / 2
+        val existing = grouped[moveNumber] ?: (null to null)
+        grouped[moveNumber] = if (node.ply % 2 == 1) {
+            node to existing.second
+        } else {
+            existing.first to node
         }
     }
-
-    val mainline = mutableListOf<MoveNode>()
-    var cur = root.children.firstOrNull()
-    while (cur != null) {
-        mainline.add(cur)
-        cur = cur.children.firstOrNull()
+    return grouped.entries.map { (num, pair) ->
+        MovePairRow(moveNumber = num, white = pair.first, black = pair.second)
     }
-    return IndexedMoveTree(mainline, nodesById, parentsById)
 }
