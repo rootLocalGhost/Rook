@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -203,46 +202,59 @@ private fun DrawScope.drawTrickySpark(color: Color) {
     drawPath(path, color = color)
 }
 
+/**
+ * Draws a smooth, single-path question mark so small badges stay crisp at every DPI.
+ */
 private fun DrawScope.drawQuestionMark(color: Color, centerX: Float, scale: Float = 1f) {
     val w = size.width * scale
-    val h = size.height * scale
-    val strokeW = (w * 0.18f).coerceAtLeast(1.6f)
-    val arcRect = Offset(centerX - w * 0.22f, size.height * 0.14f)
-    drawArc(
+    val h = size.height
+    val strokeW = (size.minDimension * (0.16f * scale.coerceAtLeast(0.82f))).coerceAtLeast(1.8f)
+
+    val left = centerX - w * 0.24f
+    val right = centerX + w * 0.24f
+    val top = h * 0.13f
+    val stemBottom = h * 0.62f
+
+    val path = Path().apply {
+        // Start slightly up on the left shoulder of the hook
+        moveTo(left, h * 0.30f)
+        // Smooth rounded top arch curving down into the stem
+        cubicTo(
+            left, top - h * 0.02f,
+            right, top - h * 0.02f,
+            right, h * 0.31f
+        )
+        // Smooth elbow curve flowing straight down into the center stem
+        cubicTo(
+            right, h * 0.46f,
+            centerX, h * 0.44f,
+            centerX, stemBottom
+        )
+    }
+    drawPath(
+        path = path,
         color = color,
-        startAngle = 195f,
-        sweepAngle = 215f,
-        useCenter = false,
-        topLeft = arcRect,
-        size = Size(w * 0.44f, h * 0.36f),
-        style = Stroke(width = strokeW, cap = StrokeCap.Round)
-    )
-    drawLine(
-        color = color,
-        start = Offset(centerX + w * 0.04f, size.height * 0.47f),
-        end = Offset(centerX, size.height * 0.64f),
-        strokeWidth = strokeW,
-        cap = StrokeCap.Round
+        style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
     )
     drawCircle(
         color = color,
         radius = strokeW * 0.56f,
-        center = Offset(centerX, size.height * 0.84f)
+        center = Offset(centerX, h * 0.84f)
     )
 }
 
 private fun DrawScope.drawDoubleQuestion(color: Color) {
-    drawQuestionMark(color, centerX = size.width * 0.30f, scale = 0.72f)
-    drawQuestionMark(color, centerX = size.width * 0.70f, scale = 0.72f)
+    drawQuestionMark(color, centerX = size.width * 0.29f, scale = 0.78f)
+    drawQuestionMark(color, centerX = size.width * 0.71f, scale = 0.78f)
 }
 
 private fun DrawScope.drawQuestionExclamation(color: Color, flip: Boolean) {
     if (flip) {
-        drawQuestionMark(color, centerX = size.width * 0.33f, scale = 0.72f)
+        drawQuestionMark(color, centerX = size.width * 0.32f, scale = 0.80f)
         drawExclamation(color, centerX = size.width * 0.76f, barWidthFactor = 0.16f)
     } else {
         drawExclamation(color, centerX = size.width * 0.24f, barWidthFactor = 0.16f)
-        drawQuestionMark(color, centerX = size.width * 0.67f, scale = 0.72f)
+        drawQuestionMark(color, centerX = size.width * 0.68f, scale = 0.80f)
     }
 }
 
