@@ -547,12 +547,12 @@ class RookViewModel(application: Application) : AndroidViewModel(application) {
         liveAnalysisJob?.cancel()
         liveAnalysisJob = viewModelScope.launch(engineExceptionHandler) {
             try {
-                delay(120)
+                // Debounce rapid navigation so Stockfish does not restart on intermediate plies.
+                delay(280)
                 if (_uiState.value.currentNodeId != node.id) return@launch
                 val terminalEval = GameReviewAnalysis.terminalEvaluation(node.stateAfter)
                 if (terminalEval != null) {
                     updateNodeEval(gameId, node.id, terminalEval)
-                    persistCurrentReview()
                     return@launch
                 }
 

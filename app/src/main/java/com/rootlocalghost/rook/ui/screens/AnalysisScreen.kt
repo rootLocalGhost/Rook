@@ -123,6 +123,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -166,7 +168,6 @@ fun AnalysisScreen(
     val cs = MaterialTheme.colorScheme
     val rookColors = LocalRookColors.current
     val engineStatus by engineStatusFlow.collectAsStateWithLifecycle()
-    val liveEngineState by engineStateFlow.collectAsStateWithLifecycle()
     var showImportSheet by remember { mutableStateOf(false) }
     var showGameSelectorSheet by remember { mutableStateOf(false) }
     var showReportSheet by remember { mutableStateOf(false) }
@@ -232,8 +233,11 @@ fun AnalysisScreen(
                                 style = MaterialTheme.typography.titleLarge,
                                 maxLines = 1
                             )
+                            val engineName by remember(engineStateFlow) {
+                                engineStateFlow.map { it.engineName }.distinctUntilChanged()
+                            }.collectAsStateWithLifecycle(initialValue = engineStateFlow.value.engineName)
                             Text(
-                                text = liveEngineState.engineName ?: "Stockfish NNUE",
+                                text = engineName ?: "Stockfish NNUE",
                                 style = rookMonoStyle(MaterialTheme.typography.labelSmall.fontSize),
                                 color = cs.onSurfaceVariant,
                                 maxLines = 1,
@@ -323,7 +327,7 @@ fun AnalysisScreen(
             val drillShowBest = uiState.retryDrill?.showBestArrow == true
             val whitePlayer = playerName(activeGame.headers.white, "White")
             val blackPlayer = playerName(activeGame.headers.black, "Black")
-            val material = remember(uiState.displayedState) {
+            val material = remember(uiState.displayedState.fen) {
                 GameReviewAnalysis.materialSummary(uiState.displayedState)
             }
             val topIsWhite = uiState.isFlipped
@@ -333,9 +337,21 @@ fun AnalysisScreen(
             val bottomElo = if (topIsWhite) activeGame.headers.blackElo else activeGame.headers.whiteElo
             val topAdv = if (topIsWhite) material.whiteAdvantage else -material.whiteAdvantage
             val bottomAdv = -topAdv
-            val secondaryBestMoveUci = liveEngineState.pvLines.getOrNull(1)?.uciMoves?.firstOrNull()
-                .takeIf { uiState.pvPreview == null && !inDrill }
-            val gameReport = remember(activeMainline) { GameReviewAnalysis.buildReport(activeMainline) }
+            val secondaryBestMoveUci by remember(engineStateFlow, uiState.pvPreview, inDrill) {
+                engineStateFlow.map { st ->
+                    if (uiState.pvPreview == null && !inDrill) {
+                        st.pvLines.getOrNull(1)?.uciMoves?.firstOrNull()
+                    } else null
+                }.distinctUntilChanged()
+            }.collectAsStateWithLifecycle(initialValue = null)
+            val gameReport by produceState<com.rootlocalghost.rook.domain.chess.GameReport?>(
+                initialValue = null,
+                activeMainline
+            ) {
+                value = withContext(Dispatchers.Default) {
+                    GameReviewAnalysis.buildReport(activeMainline)
+                }
+            }
 
             // Chessboard + Evaluation Bar
             Row(
@@ -403,8 +419,11 @@ fun AnalysisScreen(
 
             // Coach Banner with animated Show Follow-Up button
             if (!inDrill) {
-                val canFollowUp = (currentEval?.pvUciMoves?.isNotEmpty() == true) ||
-                    (liveEngineState.pvLines.firstOrNull()?.uciMoves?.isNotEmpty() == true)
+                val hasLivePv by remember(engineStateFlow) {
+                    engineStateFlow.map { it.pvLines.firstOrNull()?.uciMoves?.isNotEmpty() == true }
+                        .distinctUntilChanged()
+                }.collectAsStateWithLifecycle(initialValue = false)
+                val canFollowUp = (currentEval?.pvUciMoves?.isNotEmpty() == true) || hasLivePv
                 CoachBanner(
                     message = GameReviewAnalysis.coachMessageFor(uiState.currentNode),
                     canShowFollowUp = canFollowUp,

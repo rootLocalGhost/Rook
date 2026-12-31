@@ -103,10 +103,14 @@ class UciEngineRunner(
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             pvUpdateSignal
                 .drop(1)
-                .sample(120L)
-                .map { snapshotPvLines() }
+                .sample(260L)
+                .map {
+                    if (!acceptingSearchInfo) null else snapshotPvLines()
+                }
                 .flowOn(Dispatchers.Default)
-                .collect(::publishPvLines)
+                .collect { lines ->
+                    if (lines != null) publishPvLines(lines)
+                }
         }
     }
 
