@@ -330,7 +330,7 @@ val LocalRookColors = staticCompositionLocalOf { RookLightExtendedColors }
 @Composable
 fun RookTheme(
     themeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    fontFamily: AppFontFamily = AppFontFamily.OUTFIT_DM_SANS,
+    fontFamily: AppFontFamily = AppFontFamily.GOOGLE_SANS_ROUNDED,
     dynamicColor: Boolean = false,
     reducedMotionOverride: Boolean = false,
     content: @Composable () -> Unit

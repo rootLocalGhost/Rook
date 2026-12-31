@@ -45,6 +45,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -540,6 +541,7 @@ private fun ToggleRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LabeledSlider(
     label: String,
@@ -548,8 +550,23 @@ private fun LabeledSlider(
     steps: Int = 0,
     onValue: (Float) -> Unit
 ) {
+    val clamped = value.coerceIn(range)
+    val sliderState = remember(range, steps) {
+        SliderState(
+            value = clamped,
+            steps = steps,
+            valueRange = range
+        )
+    }
+    if (sliderState.value != clamped) {
+        sliderState.value = clamped
+    }
+    sliderState.onValueChange = { next ->
+        sliderState.value = next
+        onValue(next)
+    }
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
-        Slider(value = value.coerceIn(range), onValueChange = onValue, valueRange = range, steps = steps)
+        Slider(state = sliderState)
     }
 }

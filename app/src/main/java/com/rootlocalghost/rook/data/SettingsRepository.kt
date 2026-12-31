@@ -69,9 +69,9 @@ class SettingsRepository(
         val appThemeMode = prefs.getString("appThemeMode", AppThemeMode.SYSTEM.name)
             ?.let { runCatching { AppThemeMode.valueOf(it) }.getOrNull() }
             ?: AppThemeMode.SYSTEM
-        val fontFamily = prefs.getString("fontFamily", AppFontFamily.OUTFIT_DM_SANS.name)
+        val fontFamily = prefs.getString("fontFamily", AppFontFamily.GOOGLE_SANS_ROUNDED.name)
             ?.let { runCatching { AppFontFamily.valueOf(it) }.getOrNull() }
-            ?: AppFontFamily.OUTFIT_DM_SANS
+            ?: AppFontFamily.GOOGLE_SANS_ROUNDED
 
         return EngineSettings(
             performanceProfile = profile,

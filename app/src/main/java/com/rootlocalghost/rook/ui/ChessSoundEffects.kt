@@ -30,7 +30,7 @@ object ChessSoundEffects {
     fun play(sound: ChessSound, enabled: Boolean = true) {
         if (!enabled) return
         scope.launch {
-            runCatching {
+            try {
                 val samples = synthesize(sound)
                 val track = AudioTrack.Builder()
                     .setAudioAttributes(
@@ -55,6 +55,8 @@ object ChessSoundEffects {
                 Thread.sleep(durationMs)
                 track.stop()
                 track.release()
+            } catch (_: Throwable) {
+                // Ignore audio hardware failures on restricted devices.
             }
         }
     }

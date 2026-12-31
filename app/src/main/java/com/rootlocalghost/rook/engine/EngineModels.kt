@@ -46,8 +46,8 @@ enum class AppThemeMode(val label: String) {
 }
 
 enum class AppFontFamily(val label: String, val description: String) {
-    OUTFIT_DM_SANS("Outfit + DM Sans", "Signature desktop typography with JetBrains Mono"),
-    GOOGLE_SANS_ROUNDED("Google Sans Rounded", "Rounded Rook! typeface"),
+    GOOGLE_SANS_ROUNDED("Google Sans Rounded", "Default rounded Rook! typeface"),
+    OUTFIT_DM_SANS("Outfit + DM Sans", "Desktop typography with JetBrains Mono"),
     EDITORIAL("Jakarta + Inter", "Plus Jakarta Sans headings with Inter body"),
     SYSTEM("System", "Use your device system typeface")
 }
@@ -160,7 +160,7 @@ data class EngineSettings(
     val pieceGlideSpeed: Float = 1f,
     val springMotionIntensity: Float = 1f,
     val appThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    val fontFamily: AppFontFamily = AppFontFamily.OUTFIT_DM_SANS,
+    val fontFamily: AppFontFamily = AppFontFamily.GOOGLE_SANS_ROUNDED,
     val useDynamicColor: Boolean = false,
     val reducedMotion: Boolean = false,
     val showLiveResourceMonitor: Boolean = false,
