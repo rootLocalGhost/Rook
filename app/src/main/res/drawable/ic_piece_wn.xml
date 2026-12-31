@@ -1,21 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="45dp"
-    android:height="45dp"
-    android:viewportWidth="45"
-    android:viewportHeight="45">
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- White Knight (Neo 100x100) - left-facing, 2 pointed ears, undercut jaw, sweeping mane -->
+    <group>
+        <clip-path android:pathData="M26,76.5c0,-11 6,-22 15.5,-29.5c-2.5,0.5 -5.8,2.2 -9.5,3.8c-4.2,1.8 -8.2,-0.5 -9,-4.5c-0.7,-3.5 1.2,-7.2 4.5,-10l7.5,-6.2c2.5,-4.2 6.8,-8.8 11.2,-11.5l1.2,-6.6c0.3,-1.2 1.8,-1.5 2.7,-0.6l4.6,5.2l5.8,-4.8c1,-0.8 2.4,-0.2 2.5,1.1l0.3,6.6c11.2,4.5 19.7,18.2 19.7,37.8c0,7 -1.5,13.5 -3.8,19.2ZM22,80.5h56c3.2,0 5,2 5,4.75S81.2,90 78,90H22c-3.2,0 -5,-2 -5,-4.75s1.8,-4.75 5,-4.75Z" />
+        <path
+            android:fillColor="#FFFAFAF7"
+            android:pathData="M0,0h100v100H0Z" />
+        <path
+            android:fillColor="#FFD6D4CF"
+            android:pathData="M56,10h44v90H54c8,-12 12,-28 10,-46 -1,-18 -4,-30 -8,-44Z" />
+    </group>
+    <!-- Body Silhouette -->
     <path
-        android:fillColor="#F7F1E5"
-        android:strokeColor="#37434B"
-        android:strokeWidth="1.6"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF302D2A"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M22,10 C32.5,11 38.5,18 38,39 L15,39 C15,30 25,32.5 23,18" />
+        android:pathData="M26,76.5c0,-11 6,-22 15.5,-29.5c-2.5,0.5 -5.8,2.2 -9.5,3.8c-4.2,1.8 -8.2,-0.5 -9,-4.5c-0.7,-3.5 1.2,-7.2 4.5,-10l7.5,-6.2c2.5,-4.2 6.8,-8.8 11.2,-11.5l1.2,-6.6c0.3,-1.2 1.8,-1.5 2.7,-0.6l4.6,5.2l5.8,-4.8c1,-0.8 2.4,-0.2 2.5,1.1l0.3,6.6c11.2,4.5 19.7,18.2 19.7,37.8c0,7 -1.5,13.5 -3.8,19.2Z" />
+    <!-- Almond Eye -->
     <path
-        android:fillColor="#F7F1E5"
-        android:strokeColor="#37434B"
-        android:strokeWidth="1.6"
+        android:fillColor="#FF302D2A"
+        android:pathData="M37,33.5c2,-1.6 4.8,-1.2 5.8,0.4c-1.8,1.5 -4.4,1.6 -5.8,-0.4Z" />
+    <!-- Nostril Mark -->
+    <path
+        android:fillColor="#FF302D2A"
+        android:pathData="M28.2,43.8a1.9,1.9 0,1 1,-0.01,0Z" />
+    <!-- Sweeping Mane Line -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF302D2A"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M56,28c9,6 15,18 15,34c0,5 -0.8,9.5 -2,13.5" />
+    <!-- Shared Base Plinth -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF302D2A"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M24,18 C24.38,20.91 18.45,25.37 16,27 C13,29 13.18,31.34 11,31 C9.96,30.06 12.41,27.96 11,28 C10,28 11.19,29.23 10,30 C9,30 5.997,31 6,26 C6,24 12,14 12,14 C12,14 13.89,12.1 14,10.5 C13.27,9.506 13.5,8.5 13.5,7.5 C14.5,6.5 16.5,10 16.5,10 L18.5,10 C18.5,10 19.28,8.008 21,7 C22,7 22,10 22,10" />
-    <path
-        android:fillColor="#37434B"
-        android:pathData="M15,15.5 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0" />
+        android:pathData="M22,80.5h56c3.2,0 5,2 5,4.75S81.2,90 78,90H22c-3.2,0 -5,-2 -5,-4.75s1.8,-4.75 5,-4.75Z" />
 </vector>

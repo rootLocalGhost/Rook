@@ -1,28 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="45dp"
-    android:height="45dp"
-    android:viewportWidth="45"
-    android:viewportHeight="45">
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- White Bishop (Neo 100x100) -->
+    <group>
+        <clip-path android:pathData="M50,10.5a5,5 0,1 0,0.01,0ZM50,20C38,31 32,44 32,54c0,7 3.8,12 9.5,14.5L36,76.5h28l-5.5,-8C64.2,66 68,61 68,54C68,44 62,31 50,20ZM23,80.5h54c3.2,0 5,2 5,4.75S80.2,90 77,90H23c-3.2,0 -5,-2 -5,-4.75s1.8,-4.75 5,-4.75Z" />
+        <path
+            android:fillColor="#FFFAFAF7"
+            android:pathData="M0,0h100v100H0Z" />
+        <path
+            android:fillColor="#FFD6D4CF"
+            android:pathData="M51,8h49v92H51c5,-14 7,-32 6,-50 -1,-16 -3,-28 -6,-42Z" />
+    </group>
+    <!-- Apex Knob -->
     <path
-        android:fillColor="#F7F1E5"
-        android:strokeColor="#37434B"
-        android:strokeWidth="1.6"
-        android:strokeLineJoin="round"
-        android:pathData="M9,36 C12.39,35.03 19.11,36.43 22.5,34 C25.89,36.43 32.61,35.03 36,36 C36,36 37.65,36.54 39,38 C38.32,38.97 37.35,38.99 36,38.5 C32.61,37.53 25.89,38.96 22.5,37.5 C19.11,38.96 12.39,37.53 9,38.5 C7.65,38.99 6.68,38.97 6,38 C7.35,36.54 9,36 9,36 Z" />
-    <path
-        android:fillColor="#F7F1E5"
-        android:strokeColor="#37434B"
-        android:strokeWidth="1.6"
-        android:strokeLineJoin="round"
-        android:pathData="M15,32 C17.5,34.5 27.5,34.5 30,32 C30.5,30.5 30,30 30,30 C30,27.5 27.5,26 27.5,26 C33,24.5 33.5,14.5 22.5,10.5 C11.5,14.5 12,24.5 17.5,26 C17.5,26 15,27.5 15,30 C15,30 14.5,30.5 15,32 Z" />
-    <path
-        android:fillColor="#F7F1E5"
-        android:strokeColor="#37434B"
-        android:strokeWidth="1.5"
-        android:pathData="M22.5,8 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
-    <path
-        android:strokeColor="#37434B"
-        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF302D2A"
+        android:strokeWidth="3.6"
         android:strokeLineCap="round"
-        android:pathData="M17.5,26 L27.5,26 M15,30 L30,30 M22.5,15.5 L22.5,20.5 M20,18 L25,18" />
+        android:pathData="M50,10.5a5,5 0,1 1,-0.01,0Z" />
+    <!-- Teardrop Mitre & Base Stem -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF302D2A"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M50,20C38,31 32,44 32,54c0,7 3.8,12 9.5,14.5L36,76.5h28l-5.5,-8C64.2,66 68,61 68,54C68,44 62,31 50,20Z" />
+    <!-- Diagonal Mitre Cut fused into right stroke -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF302D2A"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:pathData="M62.5,35.5L51,47" />
+    <!-- Collar band -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF302D2A"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M41.5,68.5h17" />
+    <!-- Shared Base Plinth -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF302D2A"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M23,80.5h54c3.2,0 5,2 5,4.75S80.2,90 77,90H23c-3.2,0 -5,-2 -5,-4.75s1.8,-4.75 5,-4.75Z" />
 </vector>
