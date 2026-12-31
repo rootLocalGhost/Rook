@@ -50,6 +50,7 @@ import kotlinx.coroutines.FlowPreview
 data class EngineRunnerState(
     val status: EngineStatus = EngineStatus.IDLE,
     val statusDetail: String? = null,
+    val engineName: String? = null,
     val pvLines: ImmutableSnapshotList<PvLine> = ImmutableSnapshotList.empty()
 )
 
@@ -84,7 +85,12 @@ class UciEngineRunner(
     private var readyOkDeferred: CompletableDeferred<Boolean>? = null
     private var bestMoveDeferred: CompletableDeferred<String?>? = null
     @Volatile
+    private var engineName: String? = null
+    @Volatile
     private var acceptingSearchInfo = false
+    private val searchGeneration = java.util.concurrent.atomic.AtomicLong(0L)
+    @Volatile
+    private var activeSearchGen = 0L
 
     private val currentPvMap = ConcurrentHashMap<Int, PvLine>()
     @Volatile
@@ -196,7 +202,8 @@ class UciEngineRunner(
 
             _state.value = EngineRunnerState(
                 status = EngineStatus.READY,
-                statusDetail = "Stockfish ready"
+                statusDetail = engineName ?: "Stockfish ready",
+                engineName = engineName
             )
             true
         } catch (e: CancellationException) {
@@ -267,14 +274,16 @@ class UciEngineRunner(
         fen: String,
         gameState: GameState,
         moveTimeMs: Int,
-        multiPv: Int
+        multiPv: Int,
+        fixedDepth: Int? = null
     ): List<PvLine> = withContext(Dispatchers.IO) {
         uciMutex.withLock {
         val proc = process
         if (proc?.isAlive != true) {
             _state.value = EngineRunnerState(
                 status = EngineStatus.ERROR,
-                statusDetail = "Stockfish process is not running."
+                statusDetail = "Stockfish process is not running.",
+                engineName = engineName
             )
             return@withLock emptyList()
         }
@@ -283,11 +292,14 @@ class UciEngineRunner(
             stopProcessInternal()
             _state.value = EngineRunnerState(
                 status = EngineStatus.ERROR,
-                statusDetail = "Stockfish did not stop the previous search."
+                statusDetail = "Stockfish did not stop the previous search.",
+                engineName = engineName
             )
             return@withLock emptyList()
         }
 
+        val myGen = searchGeneration.incrementAndGet()
+        activeSearchGen = myGen
         currentPvMap.clear()
         currentFenState = gameState
         currentSideToMove = gameState.sideToMove
@@ -296,6 +308,7 @@ class UciEngineRunner(
         acceptingSearchInfo = true
         _state.value = EngineRunnerState(
             status = EngineStatus.ANALYZING,
+            engineName = engineName,
             pvLines = ImmutableSnapshotList.empty()
         )
 
@@ -303,13 +316,18 @@ class UciEngineRunner(
             val safeFen = sanitizeFen(fen)
             sendLineRaw("setoption name MultiPV value ${multiPv.coerceIn(1, 3)}")
             sendLineRaw("position fen $safeFen")
-            sendLineRaw("go movetime ${moveTimeMs.coerceAtLeast(150)}")
+            if (fixedDepth != null && fixedDepth > 0) {
+                sendLineRaw("go depth ${fixedDepth.coerceIn(4, 28)}")
+            } else {
+                sendLineRaw("go movetime ${moveTimeMs.coerceAtLeast(150)}")
+            }
 
-            val completed = withTimeoutOrNull(moveTimeMs.toLong() + 3000L) {
+            val waitBudget = if (fixedDepth != null && fixedDepth > 0) 30_000L else moveTimeMs.toLong() + 3000L
+            val completed = withTimeoutOrNull(waitBudget) {
                 searchCompletion.await()
                 true
             } == true
-            acceptingSearchInfo = false
+            if (activeSearchGen == myGen) acceptingSearchInfo = false
             if (!completed) {
                 sendLineRaw("stop")
                 val stopped = withTimeoutOrNull(800L) {
@@ -345,7 +363,8 @@ class UciEngineRunner(
             if (_state.value.status == EngineStatus.ANALYZING) {
                 _state.value = EngineRunnerState(
                     status = EngineStatus.READY,
-                    statusDetail = "Stockfish ready",
+                    statusDetail = engineName ?: "Stockfish ready",
+                    engineName = engineName,
                     pvLines = ImmutableSnapshotList.copyOf(finalLines)
                 )
             }
@@ -593,13 +612,18 @@ class UciEngineRunner(
 
         try {
             when {
+                line.startsWith("id name ") -> {
+                    engineName = line.removePrefix("id name ").trim().takeIf { it.isNotEmpty() }
+                }
                 line == "uciok" -> uciOkDeferred?.complete(true)
                 line == "readyok" -> readyOkDeferred?.complete(true)
                 line.startsWith("bestmove") -> {
                     val move = line.split(Regex("\\s+")).getOrNull(1)
                         ?.takeUnless { it == "(none)" || it == "0000" }
-                    acceptingSearchInfo = false
-                    publishPvLines(snapshotPvLines())
+                    if (acceptingSearchInfo) {
+                        acceptingSearchInfo = false
+                        publishPvLines(snapshotPvLines())
+                    }
                     bestMoveDeferred?.complete(move)
                 }
                 acceptingSearchInfo && line.startsWith("info ") -> parseInfoLine(line)
