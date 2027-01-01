@@ -7,6 +7,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +67,10 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -115,6 +124,7 @@ import com.rootlocalghost.rook.ui.components.EvalGraph
 import com.rootlocalghost.rook.ui.components.EvaluationBar
 import com.rootlocalghost.rook.ui.components.MoveListPanel
 import com.rootlocalghost.rook.ui.components.RookBrandMark
+import com.rootlocalghost.rook.ui.theme.LocalReducedMotion
 import com.rootlocalghost.rook.ui.theme.LocalRookColors
 import com.rootlocalghost.rook.ui.theme.rookMonoStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -313,8 +323,14 @@ fun AnalysisScreen(
             if (activeGame == null) {
                 EmptyGamePrompt(onImport = { showImportSheet = true })
             } else {
-            // PV preview indicator
-            AnimatedVisibility(visible = uiState.pvPreview != null) {
+            // PV preview indicator with M3 Expressive spatial expand/collapse
+            val reducedMotion = LocalReducedMotion.current
+            val motion = MaterialTheme.motionScheme
+            AnimatedVisibility(
+                visible = uiState.pvPreview != null,
+                enter = if (reducedMotion) fadeIn(snap()) else fadeIn(motion.fastEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
+                exit = if (reducedMotion) fadeOut(snap()) else fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec())
+            ) {
                 uiState.pvPreview?.let { preview ->
                     PvPreviewBanner(
                         preview = preview,
@@ -696,24 +712,41 @@ private fun PvPreviewBanner(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EmptyGamePrompt(onImport: () -> Unit) {
     val cs = MaterialTheme.colorScheme
+    val rookColors = LocalRookColors.current
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         color = cs.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // M3 Expressive hero moment: decorative Cookie9Sided shape container.
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(MaterialShapes.Cookie9Sided.toShape())
+                    .background(rookColors.limeSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.UploadFile,
+                    contentDescription = null,
+                    tint = rookColors.limeText,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
             Text(
                 text = "No game loaded",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = cs.onSurface
             )
             Text(
@@ -722,10 +755,17 @@ private fun EmptyGamePrompt(onImport: () -> Unit) {
                 color = cs.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            FilledTonalButton(onClick = onImport) {
+            Button(
+                onClick = onImport,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = rookColors.limeAccent,
+                    contentColor = rookColors.onLime
+                ),
+                shape = RoundedCornerShape(20.dp)
+            ) {
                 Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Import PGN")
+                Text("Import PGN", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -937,6 +977,28 @@ private fun NavigationControlBar(
     onCancelAnalyze: () -> Unit = {}
 ) {
     val rookColors = LocalRookColors.current
+    val reducedMotion = LocalReducedMotion.current
+    val motion = MaterialTheme.motionScheme
+    val autoPlayRadius by animateDpAsState(
+        targetValue = if (isAutoPlaying) 12.dp else 24.dp,
+        animationSpec = if (reducedMotion) snap() else motion.fastSpatialSpec(),
+        label = "autoplay-radius"
+    )
+    val threatRadius by animateDpAsState(
+        targetValue = if (showThreatArrow) 12.dp else 24.dp,
+        animationSpec = if (reducedMotion) snap() else motion.fastSpatialSpec(),
+        label = "threat-radius"
+    )
+    val autoPlayBg by animateColorAsState(
+        targetValue = if (isAutoPlaying) rookColors.limeAccent else MaterialTheme.colorScheme.secondaryContainer,
+        animationSpec = if (reducedMotion) snap() else motion.fastEffectsSpec(),
+        label = "autoplay-bg"
+    )
+    val threatBg by animateColorAsState(
+        targetValue = if (showThreatArrow) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+        animationSpec = if (reducedMotion) snap() else motion.fastEffectsSpec(),
+        label = "threat-bg"
+    )
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -952,10 +1014,21 @@ private fun NavigationControlBar(
             FilledTonalIconButton(onClick = onPrev) {
                 Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = "Previous move")
             }
-            FilledTonalIconButton(onClick = onToggleAutoPlay) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(autoPlayRadius))
+                    .background(autoPlayBg)
+                    .clickable(onClick = onToggleAutoPlay)
+                    .semantics {
+                        contentDescription = if (isAutoPlaying) "Pause auto-play" else "Start auto-play"
+                    },
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
                     if (isAutoPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (isAutoPlaying) "Pause auto-play" else "Start auto-play"
+                    contentDescription = null,
+                    tint = if (isAutoPlaying) rookColors.onLime else MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
             FilledTonalIconButton(onClick = onNext) {
@@ -970,16 +1043,21 @@ private fun NavigationControlBar(
                     contentDescription = "Flip board orientation"
                 )
             }
-            FilledTonalIconButton(
-                onClick = onToggleThreatArrow,
-                modifier = Modifier.semantics {
-                    contentDescription = if (showThreatArrow) "Hide threat arrow" else "Show threat arrow"
-                }
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(threatRadius))
+                    .background(threatBg)
+                    .clickable(onClick = onToggleThreatArrow)
+                    .semantics {
+                        contentDescription = if (showThreatArrow) "Hide threat arrow" else "Show threat arrow"
+                    },
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Rounded.WarningAmber,
                     contentDescription = null,
-                    tint = if (showThreatArrow) rookColors.danger else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (showThreatArrow) rookColors.danger else MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
         }
@@ -1164,11 +1242,17 @@ private fun BatchAnalysisSection(
         }
 
         if (batch.isRunning) {
-            Text(
-                text = batch.message ?: "Analyzing move ${batch.completedPlies} / ${batch.totalPlies}...",
-                style = MaterialTheme.typography.bodySmall,
-                color = cs.onSurfaceVariant
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                LoadingIndicator(modifier = Modifier.size(20.dp))
+                Text(
+                    text = batch.message ?: "Analyzing move ${batch.completedPlies} / ${batch.totalPlies}...",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant
+                )
+            }
         }
 
         batch.pausedReason?.let { reason ->

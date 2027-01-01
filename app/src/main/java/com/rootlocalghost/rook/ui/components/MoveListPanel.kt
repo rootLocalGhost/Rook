@@ -1,5 +1,8 @@
 package com.rootlocalghost.rook.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rootlocalghost.rook.domain.model.MoveClassification
 import com.rootlocalghost.rook.domain.model.MoveNode
+import com.rootlocalghost.rook.ui.theme.LocalReducedMotion
 import com.rootlocalghost.rook.ui.theme.rookMonoStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -138,6 +143,7 @@ fun MoveListPanel(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MoveSideCell(
     node: MoveNode?,
@@ -150,11 +156,23 @@ private fun MoveSideCell(
         return
     }
     val cs = MaterialTheme.colorScheme
+    val reducedMotion = LocalReducedMotion.current
+    val motion = MaterialTheme.motionScheme
+    val cornerRadius by animateDpAsState(
+        targetValue = if (isSelected) 14.dp else 8.dp,
+        animationSpec = if (reducedMotion) snap() else motion.fastSpatialSpec(),
+        label = "move-cell-radius"
+    )
+    val bgColor by animateColorAsState(
+        targetValue = if (isSelected) cs.primaryContainer else cs.surfaceContainerLow.copy(alpha = 0f),
+        animationSpec = if (reducedMotion) snap() else motion.fastEffectsSpec(),
+        label = "move-cell-bg"
+    )
     val classification = node.eval?.classification
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) cs.primaryContainer else cs.surfaceContainerLow.copy(alpha = 0f))
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(bgColor)
             .clickable { onSelectNode(node) }
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
