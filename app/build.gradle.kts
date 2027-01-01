@@ -8,11 +8,11 @@ plugins {
 // or pass -PversionName=x.y.z -PversionCode=n on the command line.
 val appVersionName = providers.gradleProperty("versionName")
     .orElse(providers.gradleProperty("rook.versionName"))
-    .getOrElse("2.0.0")
+    .getOrElse("2.1.0")
 val appVersionCode = providers.gradleProperty("versionCode")
     .orElse(providers.gradleProperty("rook.versionCode"))
     .map { it.toInt() }
-    .getOrElse(3)
+    .getOrElse(4)
 
 val releaseSigningValues = mapOf(
     "SIGNING_KEYSTORE_PATH" to providers.environmentVariable("SIGNING_KEYSTORE_PATH").orNull,
