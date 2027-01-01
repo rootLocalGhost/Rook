@@ -10,7 +10,7 @@ Rook! is a free, offline Android chess analyzer that runs Stockfish NNUE right o
 
 | Analysis | Move List | Settings |
 | :---: | :---: | :---: |
-| ![Analysis screen](assets/screenshots/analysis.png) | ![Move list screen](assets/screenshots/moves.png) | ![Settings screen](assets/screenshots/settings.png) |
+| ![Analysis screen](assets/screenshots/analysis.png) | ![Move list screen](assets/screenshots/moves.png) | ![Engine](assets/screenshots/engine_performance.png) |
 
 ## What it does
 
