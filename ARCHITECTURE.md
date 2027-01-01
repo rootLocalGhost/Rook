@@ -1,52 +1,57 @@
 # Architecture
 
-Rook! follows a layered Android architecture built with Kotlin, Jetpack Compose, and Material 3 Expressive.
+Rook! is a single-module Android app written in Kotlin with Jetpack Compose and Material 3 Expressive. Here is how the pieces fit together.
 
-## Module and Package Layout
+## Folder layout
 
-All Kotlin source and unit test files live under `com.rootlocalghost.rook`:
+Source and test files live under `com.rootlocalghost.rook`:
 
 ```text
 app/src/main/java/com/rootlocalghost/rook/
 ├── MainActivity.kt               # Edge-to-edge host, SplashScreen, NavHost
-├── RookApplication.kt            # App-scoped singletons & lifecycle engine shutdown
+├── RookApplication.kt            # App singletons and background engine cleanup
 ├── data/
-│   ├── SavedGamesRepository.kt   # AtomicFile JSON persistence for active PGN review
-│   └── SettingsRepository.kt     # SharedPreferences-backed EngineSettings StateFlow
+│   ├── GameLibraryRepository.kt  # Saved multi-game library (library.json)
+│   ├── SavedGamesRepository.kt   # Active review persistence (current_review.json)
+│   └── SettingsRepository.kt     # SharedPreferences-backed EngineSettings
 ├── domain/
-│   ├── chess/                    # ChessRules (chesslib wrapper) & GameReviewAnalysis
-│   ├── model/                    # Immutable chess & evaluation models
-│   └── pgn/                      # PGN parser for single & multi-game files
+│   ├── chess/
+│   │   ├── ChessRules.kt         # FIDE rules, FEN, SAN via chesslib
+│   │   ├── GameReviewAnalysis.kt # Classification, accuracy, report, PGN export
+│   │   └── OpeningBook.kt        # Normalized FEN opening lookup
+│   ├── model/                    # Immutable chess and evaluation types
+│   └── pgn/PgnParser.kt          # Single/multi-game PGN and [%clk] parser
 ├── engine/
-│   ├── DeviceCapabilitiesProvider.kt # Safe CPU/RAM thread & hash ceilings
-│   ├── EngineBinaryLocator.kt    # Packaged nativeLibraryDir & validated custom imports
-│   ├── EngineModels.kt           # Settings, theme modes, font families, PvLine
-│   ├── ResourceMonitor.kt        # Process PSS, system RAM, CPU%, thermal status
-│   ├── ThermalBatteryMonitor.kt  # Thermal/battery broadcast & listener guardrails
-│   └── UciEngineRunner.kt        # Serialized UCI subprocess controller
+│   ├── DeviceCapabilitiesProvider.kt # Safe thread/hash limits from RAM & cores
+│   ├── EngineBinaryLocator.kt    # Packaged binary lookup + validated imports
+│   ├── EngineModels.kt           # Settings, themes, fonts, review speed modes
+│   ├── ResourceMonitor.kt        # Optional CPU/RAM/thermal sampling
+│   ├── ThermalBatteryMonitor.kt  # Thermal and battery guardrail listeners
+│   └── UciEngineRunner.kt        # Mutex-serialized Stockfish subprocess runner
 └── ui/
-    ├── RookViewModel.kt          # Unidirectional state holder for UI & batch jobs
-    ├── components/               # ChessBoard, EvalGraph, EvaluationBar, MoveListPanel
-    ├── screens/                  # AnalysisScreen, SettingsScreen, ChangelogData
-    └── theme/                    # RookTheme (Light/Dark/Black + bundled fonts)
+    ├── ChessSoundEffects.kt      # Offline PCM AudioTrack sound synth
+    ├── RookViewModel.kt          # Screen state, live/batch jobs, drill, library
+    ├── components/               # ChessBoard, EvalGraph, EvaluationBar, MoveListPanel, badges
+    ├── screens/                  # AnalysisScreen, AnalysisSheets, SettingsScreen, ChangelogData
+    └── theme/RookTheme.kt        # Light/Dark/Black Neo-Lime palettes & fonts
 ```
 
-## Runtime Data Flow
+## How data moves
 
 ```mermaid
 flowchart LR
-    UI["Compose UI (AnalysisScreen / SettingsScreen)"] --> VM["RookViewModel"]
-    VM --> Data["SettingsRepository & SavedGamesRepository"]
-    VM --> Domain["ChessRules / PgnParser / GameReviewAnalysis"]
-    VM --> Engine["UciEngineRunner (UCI Mutex)"]
-    Engine --> Stockfish["libstockfish.so (nativeLibraryDir)"]
-    Monitor["ThermalBatteryMonitor & DeviceCapabilities"] --> VM
+    UI["Compose Screens"] --> VM["RookViewModel"]
+    VM --> Data["Settings / Saved Review / Library"]
+    VM --> Domain["ChessRules / PgnParser / OpeningBook / Review"]
+    VM --> Engine["UciEngineRunner (Mutex)"]
+    Engine --> SF["libstockfish.so"]
+    HW["ThermalBatteryMonitor & DeviceCapabilities"] --> VM
 ```
 
-## Key Design Decisions
+## Practical decisions worth knowing
 
-- **Offline-first fonts:** Variable TTFs (`google_sans_rounded`, `plus_jakarta_sans`, `inter`, `jetbrains_mono`) are bundled directly in `res/font` with zero runtime network calls.
-- **Native execution model:** `packaging.jniLibs.useLegacyPackaging = true` extracts `libstockfish.so` into `applicationInfo.nativeLibraryDir` so `ProcessBuilder` can execute it directly. Each ELF `PT_LOAD` segment uses `0x4000` (16 KB) alignment.
-- **Thermal and memory safety:** `DeviceCapabilitiesProvider` caps threads and hash size using total and available RAM. `ThermalBatteryMonitor` throttles or pauses batch analysis when the device heats up or enters power save mode.
-- **Serialized UCI protocol:** `UciEngineRunner` guards all process commands with a `Mutex` and throttles UI PV emissions (`sample(120L)`) to prevent main-thread jank.
-- **Atomic persistence:** `SavedGamesRepository` writes JSON via `AtomicFile` to prevent corruption on unexpected shutdown.
+- **Keeping navigation smooth while Stockfish runs:** `AnalysisScreen` reads `engineStateFlow` through small `distinctUntilChanged()` leaf flows instead of observing the whole state at the root. Combined with `260 ms` PV sampling in `UciEngineRunner` and a `280 ms` restart debounce in `RookViewModel`, stepping through moves doesn't force the board or move list to recompose on every engine line.
+- **Native Stockfish execution:** `packaging.jniLibs.useLegacyPackaging = true` extracts `libstockfish.so` into `applicationInfo.nativeLibraryDir` so `ProcessBuilder` can run it directly. All `PT_LOAD` segments stay aligned to `0x4000` (16 KB).
+- **Atomic writes:** Both `SavedGamesRepository` and `GameLibraryRepository` write through Android's `AtomicFile` so a sudden kill won't corrupt saved games.
+- **No network calls:** Fonts are bundled as variable TTFs inside `app/src/main/res/font/`, and sound effects are synthesized in code.
+- **Material 3 Expressive motion:** Geometry and corner morphs use spatial springs (`fastSpatialSpec`, `defaultSpatialSpec`); color and fade transitions use effects springs (`fastEffectsSpec`) so colors never overshoot.

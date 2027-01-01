@@ -1,48 +1,34 @@
 <p align="center">
-  <img src="assets/icon.svg" width="128" height="128" alt="Rook! logo" />
+  <img src="assets/hero-banner.svg" alt="Rook! — Offline Stockfish analysis for Android" width="100%" />
 </p>
 
-<h1 align="center">Rook!</h1>
+# Rook!
 
-<p align="center">
-  Offline-first Android chess analyzer powered by <strong>Stockfish NNUE</strong>, built with <strong>Jetpack Compose</strong> and <strong>Material 3 Expressive</strong>.
-</p>
-
----
+Rook! is a free, offline Android chess analyzer that runs Stockfish NNUE right on your phone. Paste a PGN, step through your games, run a full review, and see where you dropped points — no account, no ads, and no internet connection required.
 
 ## Screenshots
 
 | Analysis | Move List | Settings |
 | :---: | :---: | :---: |
-| ![Analysis screen](assets/screenshots/analysis.png) | ![Move list screen](assets/screenshots/moves.png) | ![Engine performance](assets/screenshots/engine_performance.png) |
+| ![Analysis screen](assets/screenshots/analysis.png) | ![Move list screen](assets/screenshots/moves.png) | ![Settings screen](assets/screenshots/settings.png) |
 
----
+## What it does
 
-## Highlights
+- **Imports PGNs and FENs.** Paste text, pull from your clipboard, or pick a `.pgn` file from storage.
+- **Runs Stockfish locally.** Live MultiPV lines, WDL numbers, dashed red threat arrows, and full-game reviews (`Fast`, `Balanced`, or `Fixed Depth`).
+- **Marks every move clearly.** Custom vector icons for `Brilliant`, `Great`, `Best`, `Excellent`, `Good`, `Book`, `Tricky` (`!?`, added Dec 2026), `Inaccuracy`, `Mistake`, `Miss`, and `Blunder`.
+- **Helps you review.** Two-column White/Black move list, round-dot evaluation graph with clock bars, Coach banner with `Follow-Up` playback, key-moment jump chips, a Game Report sheet, Annotated PGN export, and a **Retry Mistakes** drill.
+- **Looks sharp on OLED and daylight screens.** Signature Lime theme across Light, Dark, pure Black (`#000000`), and System modes, with optional Material You dynamic color and offline-bundled fonts (`Google Sans Rounded` by default, plus `Outfit + DM Sans`, `Jakarta + Inter`, and `System`).
+- **Protects your device.** Automatically throttles or pauses batch reviews if your phone gets warm or drops low on battery.
 
-- **Signature Lime Theme:** High-contrast Lime (`#B8F229` / `#C3FF38`) default palette with **Light**, **Dark**, **Black (OLED)**, and **System** modes.
-- **Offline Fonts:** Bundles `Google Sans Rounded` (default), `Plus Jakarta Sans`, `Inter`, and `JetBrains Mono` locally in `res/font` with a font picker in Settings.
-- **Material 3 Expressive Motion:** Spatial and effects spring specs, theme-matched native SplashScreen, and reduced-motion support.
-- **Live & Full-Game Analysis:** Real-time MultiPV engine lines, cancellable full-game review, move-quality badges, and per-side accuracy estimates.
-- **Hardware Guardrails:** Live CPU/RAM sparklines with automatic thermal and battery throttling (`GPU: N/A` where Android has no public API).
-- **100% Offline & Private:** Zero network permissions, zero trackers, and validated local engine imports.
+More detail lives in [FEATURES.md](FEATURES.md), [ARCHITECTURE.md](ARCHITECTURE.md), [PRIVACY_AND_SECURITY.md](PRIVACY_AND_SECURITY.md), and [CHANGELOG.md](CHANGELOG.md).
 
-See [FEATURES.md](FEATURES.md), [ARCHITECTURE.md](ARCHITECTURE.md), [PRIVACY_AND_SECURITY.md](PRIVACY_AND_SECURITY.md), and [CHANGELOG.md](CHANGELOG.md) for full details.
+## Building it yourself
 
----
-
-## Project History
-
-Rook! began as a compact, offline chess reviewer designed to bring fast Stockfish NNUE analysis and clean Material 3 Expressive ergonomics to Android without accounts or cloud servers. Version `2.0.0` introduced the signature Lime palette, offline bundled fonts, OLED Black mode, hardened engine security, and performance optimizations.
-
----
-
-## Build Locally (APK Only)
-
-Install Android Studio (or Android command-line tools), Android SDK Platform 37, and JDK 25. Keep machine-specific SDK paths in `local.properties` (ignored by Git).
+You'll need Android Studio (or the Android command-line tools), Android SDK Platform **37.1**, and **JDK 25**. Put your local SDK path in `local.properties` (already ignored by Git).
 
 ```powershell
-# Windows: run unit tests and build release APK
+# Windows
 .\gradlew.bat :app:testDebugUnitTest
 .\gradlew.bat :app:assembleRelease
 ```
@@ -54,17 +40,15 @@ chmod +x ./gradlew
 ./gradlew :app:assembleRelease
 ```
 
-Release APKs are written to:
+Release APKs end up at `app/build/outputs/apk/release/Rook-v<versionName>-universal.apk`. If you don't set signing environment variables, Gradle produces an unsigned APK locally.
 
-```text
-app/build/outputs/apk/release/Rook-v<versionName>-universal.apk
-```
+### Bumping the version
 
-### Easy Version Management
+Change `rook.versionName` and `rook.versionCode` in [gradle.properties](gradle.properties). GitHub Actions can override both with `-PversionName` and `-PversionCode`.
 
-Update `rook.versionName` and `rook.versionCode` in [gradle.properties](gradle.properties). CI can override both values with `-PversionName=x.y.z -PversionCode=n`.
+### Updating dependencies
 
-### Update All Dependencies in One Command
+One command updates `gradle/libs.versions.toml` (and the Gradle wrapper if you pass the flag):
 
 ```powershell
 # Windows
@@ -76,20 +60,14 @@ Update `rook.versionName` and `rook.versionCode` in [gradle.properties](gradle.p
 ./scripts/update-deps.sh --wrapper
 ```
 
-### Replace or Rebuild Stockfish
+### Bundled Stockfish
 
-The ARM64 engine binary lives at `app/src/main/jniLibs/arm64-v8a/libstockfish.so` and must use 16 KB ELF `PT_LOAD` alignment (`0x4000`). Follow [BUILDING_STOCKFISH.md](BUILDING_STOCKFISH.md) to rebuild from source.
+The app runs `app/src/main/jniLibs/arm64-v8a/libstockfish.so` directly from `nativeLibraryDir`, so it has to keep 16 KB ELF `PT_LOAD` alignment (`0x4000`). If you want to rebuild or swap the binary, follow [BUILDING_STOCKFISH.md](BUILDING_STOCKFISH.md).
 
----
+## Feedback and contributing
 
-## Feedback & Contributing
-
-- Found a bug? Open an issue using the **Bug report** template.
-- Have an idea? Open an issue using the **Feature request** template.
-- Want to send a PR? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
-
----
+Hit a bug or want a feature? Open an issue using the templates in `.github/ISSUE_TEMPLATE/`. If you want to send a pull request, check [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## License
 
-Rook! is licensed under **GNU General Public License v3.0 or later** ([LICENSE](LICENSE)). Stockfish is also GPL-3.0-or-later; its license text is bundled inside the app at `app/src/main/assets/licenses/Stockfish-Copying.txt`. Attribution and checksums are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Rook! is licensed under **GPL-3.0-or-later** — see [LICENSE](LICENSE). Stockfish is also GPL-3.0-or-later; its license ships inside the APK at `app/src/main/assets/licenses/Stockfish-Copying.txt`, and exact checksums are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Rook! Offline Stockfish analysis for Android">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E120B" />
+      <stop offset="60%" stop-color="#141A10" />
+      <stop offset="100%" stop-color="#0B0E09" />
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="48%" r="42%">
+      <stop offset="0%" stop-color="#88F20E" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#88F20E" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="tileGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C8FF3E" />
+      <stop offset="55%" stop-color="#88F20E" />
+      <stop offset="100%" stop-color="#6FC908" />
+    </linearGradient>
+    <style>
+      .board-grid {
+        animation: drift 14s ease-in-out infinite;
+      }
+      .rook-badge {
+        transform-origin: 186px 180px;
+        animation: floatMark 4.5s ease-in-out infinite;
+      }
+      @keyframes drift {
+        0%, 100% { transform: translate(0px, 0px); opacity: 0.9; }
+        50% { transform: translate(-8px, 6px); opacity: 1; }
+      }
+      @keyframes floatMark {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-5px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .board-grid, .rook-badge { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1200" height="360" rx="28" fill="url(#bg)" />
+  <rect width="1200" height="360" rx="28" fill="url(#glow)" />
+  <rect x="1.5" y="1.5" width="1197" height="357" rx="26.5" fill="none" stroke="#2C3824" stroke-width="2" />
+
+  <!-- Subtle right-side chessboard motif -->
+  <g class="board-grid" transform="translate(806, 26)">
+    <rect x="0" y="0" width="76" height="76" rx="14" fill="#1D2617" />
+    <rect x="152" y="0" width="76" height="76" rx="14" fill="#1D2617" />
+    <rect x="304" y="0" width="76" height="76" rx="14" fill="#1D2617" />
+    <rect x="76" y="76" width="76" height="76" rx="14" fill="#232E1C" />
+    <rect x="228" y="76" width="76" height="76" rx="14" fill="#232E1C" />
+    <rect x="0" y="152" width="76" height="76" rx="14" fill="#1D2617" />
+    <rect x="152" y="152" width="76" height="76" rx="14" fill="#88F20E" opacity="0.22" />
+    <rect x="304" y="152" width="76" height="76" rx="14" fill="#1D2617" />
+    <rect x="76" y="228" width="76" height="76" rx="14" fill="#232E1C" />
+    <rect x="228" y="228" width="76" height="76" rx="14" fill="#88F20E" opacity="0.14" />
+
+    <!-- Subtle L-shape knight move arrow on the motif -->
+    <path d="M 190 190 L 266 190 L 266 254" fill="none" stroke="#88F20E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.72" />
+    <polygon points="266,274 251,246 281,246" fill="#88F20E" opacity="0.72" />
+  </g>
+
+  <!-- Left Rook! Icon Tile -->
+  <g class="rook-badge" transform="translate(88, 82)">
+    <rect width="196" height="196" rx="52" fill="url(#tileGrad)" />
+    <g transform="translate(22, 18) scale(0.305)">
+      <path fill="#141C0F" d="M170,114h20q12,0 12,12v32q0,12 -12,12h-20q-12,0 -12,-12v-32q0,-12 12,-12zM246,114h20q12,0 12,12v32q0,12 -12,12h-20q-12,0 -12,-12v-32q0,-12 12,-12zM322,114h20q12,0 12,12v32q0,12 -12,12h-20q-12,0 -12,-12v-32q0,-12 12,-12zM174,152h164q16,0 16,16v10q0,16 -16,16H174q-16,0 -16,-16v-10q0,-16 16,-16zM192,202h128q10,0 10,10t-10,10H192q-10,0 -10,-10t10,-10zM194,230h124l16,98q2,12 -10,12H188q-12,0 -10,-12zM168,348h176q12,0 12,12t-12,12H168q-12,0 -12,-12t12,-12zM154,378h204q16,0 16,16t-16,16H154q-16,0 -16,-16t16,-16z" />
+      <path fill="#88F20E" d="M252,246h8q6,0 6,6l-3,40q-0.5,5 -5.5,5h-3q-5,0 -5.5,-5l-3,-40q0,-6 6,-6z" />
+      <circle cx="256" cy="315" r="8.5" fill="#88F20E" />
+    </g>
+  </g>
+
+  <!-- Wordmark and short tagline -->
+  <text x="328" y="168" fill="#F4F7F0" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="78" font-weight="800" letter-spacing="-2">Rook!</text>
+  <text x="331" y="218" fill="#A9B99B" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="25" font-weight="400">Offline Stockfish analysis for Android.</text>
+
+  <!-- Quiet metadata pills -->
+  <g transform="translate(331, 246)">
+    <rect x="0" y="0" width="128" height="32" rx="16" fill="#1D2617" stroke="#314126" />
+    <text x="64" y="21" text-anchor="middle" fill="#88F20E" font-family="ui-monospace, monospace" font-size="13" font-weight="600">Stockfish NNUE</text>
+
+    <rect x="140" y="0" width="106" height="32" rx="16" fill="#1D2617" stroke="#314126" />
+    <text x="193" y="21" text-anchor="middle" fill="#C9D8BC" font-family="ui-monospace, monospace" font-size="13" font-weight="500">100% offline</text>
+
+    <rect x="258" y="0" width="96" height="32" rx="16" fill="#1D2617" stroke="#314126" />
+    <text x="306" y="21" text-anchor="middle" fill="#C9D8BC" font-family="ui-monospace, monospace" font-size="13" font-weight="500">GPL-3.0</text>
+  </g>
+</svg>
